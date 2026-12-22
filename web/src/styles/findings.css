@@ -1,0 +1,17 @@
+.finding { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 20px 56px; padding: 36px 0; border-top: 1px solid var(--line); }
+.finding:first-of-type { border-top: 2px solid var(--ink); margin-top: 6px; }
+.words { max-width: 48ch; }
+.words > * + * { margin-top: 12px; }
+.small-multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 44px; }
+.limits { border-top: 1px solid var(--line); padding: 36px 0 0; }
+.limits > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px 44px; margin-top: 14px; }
+.limits b { font-weight: 600; }
+
+@media (max-width: 960px) {
+  .finding { grid-template-columns: minmax(0, 1fr); padding: 28px 0; }
+  .words { max-width: 66ch; }
+}
+@media (max-width: 640px) {
+  .small-multiples { grid-template-columns: minmax(0, 1fr); }
+  .gain-row { grid-template-columns: 92px minmax(0, 1fr); }
+}

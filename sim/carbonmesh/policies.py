@@ -18,30 +18,30 @@ class Rule:
     plan_rounds: int = 0  # >0: operators see each other's plans and react this many times
 
 
-NONE = Rule("none", "No shifting", "Every job runs on arrival, where it arrived.", shifts=False)
+NONE = Rule("none", "No shifting", "Every job runs as soon as it arrives, where it arrived.", shifts=False)
 GREENEST = Rule(
     "greenest", "Greenest grid",
-    "Everyone sends flexible work to the slot with the lowest carbon intensity.",
+    "Every company sends flexible work to the cleanest place and hour.",
     sharpness=60, price_weight=0, carbon_weight=1000,
 )
 CALMEST = Rule(
     "calmest", "Least-strained grid",
-    "Everyone sends flexible work to the slot forecast to be least strained.",
+    "Every company sends flexible work where the forecast shows the most room.",
     sharpness=60,
 )
 FIXED = Rule(
     "fixed", "Best fixed rule",
-    "One gentler setting for everyone, tuned on the training year.",
+    "One gentler setting for every company, tuned on the training year.",
     sharpness=5.0, pace=0.25, crowd_memory=True,
 )
 LEARNED = Rule(
     "learned", "CarbonMesh",
-    "Each operator learns, alone and from its own bills, how hard to follow the forecast.",
+    "Each company learns from its own bills how strongly to follow the forecast.",
     crowd_memory=True, learned=True,
 )
 SHARED = Rule(
     "shared", "Shared plans",
-    "Unrealistic reference: rivals show each other their plans and adjust.",
+    "A reference case: rivals show each other their plans and adjust.",
     sharpness=6, pace=0.25, crowd_memory=True, plan_rounds=12,
 )
 

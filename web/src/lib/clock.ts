@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * The playhead, in hours from the start of the week. It lives outside React so the maps can
@@ -75,19 +75,4 @@ export function useDraw(element: React.RefObject<HTMLElement | null>, draw: () =
       observer.disconnect();
     };
   }, [element, draw]);
-}
-
-export function useLoaded<T>(load: () => Promise<T>, key: string) {
-  const [state, set] = useState<{ value?: T; error?: string; loading: boolean }>({ loading: true });
-  useEffect(() => {
-    let current = true;
-    set((s) => ({ value: s.value, loading: true }));
-    load().then(
-      (value) => current && set({ value, loading: false }),
-      (e: Error) => current && set((s) => ({ value: s.value, error: e.message, loading: false })),
-    );
-    return () => void (current = false);
-    // The key describes everything `load` depends on.
-  }, [key]);
-  return state;
 }

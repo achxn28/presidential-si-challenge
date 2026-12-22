@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { clock, useDraw, useHour } from "./clock";
-import { PLACE, VIEW, allStates, arcBetween, regionShape, stateBorders, type Arc } from "./geography";
-import { AI, INK, LAND, strainColor } from "./look";
-import type { Meta, Run } from "./types";
+import { clock, useDraw, useHour } from "../lib/clock";
+import { PLACE, VIEW, allStates, arcBetween, regionShape, stateBorders, type Arc } from "../lib/geography";
+import { AI, INK, LAND, strainColor } from "../lib/look";
+import { loadOf } from "../lib/run";
+import { sharp, useWidth } from "../lib/size";
+import type { Meta, Run } from "../lib/types";
 
 interface Props {
   meta: Meta;
   run: Run;
   label: string;
+  chosen: number;
+  choose: (region: number) => void;
 }
 
 const PARTICLE_GW = 0.09; // one dot per 90 MW being moved, at 30 GW of AI load
 const TRIP = 2.4; // hours of playback a dot takes to cross
 
 /** The country at one moment: land colored by strain, discs sized by AI load, dots for moving work. */
-export function GridMap({ meta, run, label }: Props) {
-  const box = useRef<HTMLDivElement>(null);
+export function GridMap({ meta, run, label, chosen, choose }: Props) {
+  const [box, width] = useWidth(590);
   const canvas = useRef<HTMLCanvasElement>(null);
   const hour = useHour();
   const { regions } = meta;
@@ -30,17 +34,12 @@ export function GridMap({ meta, run, label }: Props) {
   const scale = useMemo(() => 34 / Math.sqrt(Math.max(...run.capacity)), [run]);
 
   const draw = useCallback(() => {
-    const surface = canvas.current;
-    const context = surface?.getContext("2d");
-    if (!surface || !context) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const width = surface.clientWidth;
-    const height = surface.clientHeight;
-    if (surface.width !== Math.round(width * ratio)) surface.width = Math.round(width * ratio);
-    if (surface.height !== Math.round(height * ratio)) surface.height = Math.round(height * ratio);
-    const zoom = (width / VIEW.width) * ratio;
-    context.setTransform(zoom, 0, 0, zoom, -VIEW.x * zoom, -VIEW.y * zoom);
-    context.clearRect(VIEW.x, VIEW.y, VIEW.width, VIEW.height);
+    const surface = sharp(canvas.current);
+    if (!surface) return;
+    const { context } = surface;
+    const zoom = surface.width / VIEW.width;
+    context.scale(zoom, zoom);
+    context.translate(-VIEW.x, -VIEW.y);
 
     const now = Math.min(clock.now, run.time.length - 1.001);
     const h = Math.floor(now);
@@ -73,7 +72,7 @@ export function GridMap({ meta, run, label }: Props) {
       const radius = scale * Math.sqrt(load);
       context.beginPath();
       context.arc(x, y, limit, 0, 7);
-      context.fillStyle = "rgba(255,255,255,0.72)";
+      context.fillStyle = "rgba(255,255,255,0.8)";
       context.fill();
       context.lineWidth = 1.2;
       context.strokeStyle = INK;
@@ -82,9 +81,10 @@ export function GridMap({ meta, run, label }: Props) {
       context.arc(x, y, Math.min(radius, limit - 0.6), 0, 7);
       context.fillStyle = AI;
       context.fill();
-      if (radius > 11.5) {
+      if (radius * zoom > 7.5) {
         context.fillStyle = "#fff";
-        context.font = `600 ${radius > 20 ? 21 : 16}px "Barlow Condensed", sans-serif`;
+        const pixels = Math.min(15, Math.max(10.5, radius * zoom * 0.8));
+        context.font = `600 ${pixels / zoom}px "Barlow Condensed", sans-serif`;
         context.fillText(load.toFixed(load < 10 ? 1 : 0), x, y + 0.5);
       }
     });
@@ -93,11 +93,16 @@ export function GridMap({ meta, run, label }: Props) {
   useDraw(box, draw);
   useEffect(() => void document.fonts.ready.then(draw), [draw]);
 
-  const loads = regions.map((r, i) => (run.others[hour][i] + run.ai[hour][i]) / r.record);
+  const loads = regions.map((_, i) => loadOf(meta, run, hour, i));
+  // Type keeps its size on screen however wide the map is, so small maps show fewer words.
+  const unit = VIEW.width / width;
+  const small = width < 470;
+  const size = (small ? 12.5 : 14) * unit;
+  const view = `${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`;
   return (
     <div className="map" ref={box}>
       <svg
-        viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
+        viewBox={view}
         role="img"
         aria-label={`${label}. ${regions
           .map((r, i) => `${r.name} at ${Math.round(100 * loads[i])}% of record demand`)
@@ -105,25 +110,48 @@ export function GridMap({ meta, run, label }: Props) {
       >
         <path d={allStates} className="land-other" />
         {shapes.map((d, i) => (
-          <path key={regions[i].key} d={d} className="land" fill={strainColor(loads[i]) ?? LAND} />
+          <path
+            key={regions[i].key}
+            d={d}
+            className="land"
+            fill={strainColor(loads[i]) ?? LAND}
+            onClick={() => choose(i)}
+          >
+            <title>{`${regions[i].name}: show its week`}</title>
+          </path>
         ))}
         <path d={stateBorders} className="borders" />
         {shapes.map((d, i) => (
           <path key={regions[i].key} d={d} className="region-edge" />
         ))}
+        <path d={shapes[chosen]} className="region-chosen" />
+      </svg>
+      <canvas ref={canvas} aria-hidden="true" />
+      <svg viewBox={view} className="places" aria-hidden="true" fontSize={size}>
         {regions.map((r, i) => {
-          const { x, y, label: [dx, dy], anchor } = places[i];
+          const { x, y, label: [dx, dy], anchor, onLand } = places[i];
+          const strained = loads[i] >= 0.85;
+          const fill = onLand ? (strainColor(loads[i]) ?? LAND) : "#fff";
           return (
-            <text key={r.key} x={x + dx} y={y + dy} textAnchor={anchor} className="place">
-              <tspan>{r.name}</tspan>
-              <tspan x={x + dx} dy="20" className={loads[i] >= 0.9 ? "load hot" : "load"}>
-                {Math.round(100 * loads[i])}% of record
-              </tspan>
+            <text
+              key={r.key}
+              x={x + dx}
+              y={y + dy}
+              textAnchor={anchor}
+              stroke={fill}
+              strokeWidth={size / 4}
+              fill={onLand && loads[i] >= 0.95 ? "#fff" : INK}
+            >
+              {(!small || strained) && <tspan>{r.name}</tspan>}
+              {(!small || strained) && (
+                <tspan x={x + dx} dy="1.08em" className="load">
+                  {Math.round(100 * loads[i])}%{small ? "" : " of record"}
+                </tspan>
+              )}
             </text>
           );
         })}
       </svg>
-      <canvas ref={canvas} aria-hidden="true" />
     </div>
   );
 }

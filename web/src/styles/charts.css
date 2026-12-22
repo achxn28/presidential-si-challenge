@@ -1,0 +1,40 @@
+.chart { position: relative; }
+.axis-name { font-size: 15px; color: var(--quiet); margin-bottom: 4px; }
+.plot { position: relative; }
+.plot svg { display: block; overflow: visible; touch-action: pan-y; }
+.chart text { font: 400 15px "Barlow", sans-serif; fill: var(--quiet); font-variant-numeric: tabular-nums; }
+.chart text.end { font-weight: 500; fill: var(--ink); }
+.chart .rule { stroke: var(--line); }
+.chart .record { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .cross { stroke: var(--ink); }
+.chart .line { fill: none; stroke-linejoin: round; }
+.chart .dot { stroke: var(--ground); stroke-width: 2; }
+.tip { position: absolute; top: 6px; z-index: 1; pointer-events: none; display: grid; gap: 2px; min-width: 190px; padding: 8px 12px; background: #fff; border: 1px solid var(--edge); font-size: 15px; }
+.tip span { display: flex; align-items: center; gap: 7px; }
+.tip i { width: 11px; height: 11px; }
+.tip em { margin-left: auto; padding-left: 14px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.playhead { position: absolute; inset: 0; cursor: ew-resize; touch-action: pan-y; }
+.playhead div { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+
+.numbers { margin-top: 14px; font-size: 15px; }
+.numbers summary { cursor: pointer; color: var(--quiet); }
+.numbers table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.numbers :is(th, td) { text-align: left; font-weight: 400; padding: 5px 18px 5px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.numbers thead th { font-weight: 600; }
+
+.bars figcaption { font: 600 20px/1.2 var(--narrow); margin-bottom: 8px; }
+.bars figcaption span { font: 400 15px "Barlow", sans-serif; color: var(--quiet); }
+.bar-row { display: grid; grid-template-columns: 134px minmax(0, 1fr) 40px; gap: 10px; align-items: center; font-size: 16px; line-height: 1.7; }
+.bar-row b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.bar-track { position: relative; height: 14px; }
+.bar-track i { position: absolute; inset: 0 auto 0 0; }
+.bar-track u { position: absolute; top: 6px; height: 2px; min-width: 2px; background: var(--ink); }
+
+.gain-row { display: grid; grid-template-columns: 146px minmax(0, 1fr); gap: 16px; align-items: center; }
+.gain-row > div { position: relative; height: 76px; margin-right: 24px; border-bottom: 1px solid var(--line); }
+.gain-row u { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.gain-row i { position: absolute; top: 40px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 2px solid var(--ground); opacity: 0.85; }
+.gain-row b { position: absolute; top: 6px; padding-left: 6px; height: 56px; border-left: 2px solid var(--ink); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gain-row.scale > div { height: 26px; border: 0; }
+.gain-row em { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 15px; color: var(--quiet); }

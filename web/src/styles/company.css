@@ -1,0 +1,50 @@
+.hour-pick { display: flex; align-items: end; gap: 18px; flex: 1 1 320px; }
+.hour-pick label { flex: 1; display: grid; font-variant-numeric: tabular-nums; font-size: 16px; }
+.hour-pick b { font-weight: 600; }
+.hour-pick input[type="range"] { height: 26px; }
+.inside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; border-top: 2px solid var(--ink); padding-top: 22px; }
+.inside h2 { margin-bottom: 12px; }
+.inside .fine { margin-top: 10px; }
+
+.sees { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.sees :is(th, td) { text-align: left; font-weight: 400; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sees thead th { font-size: 15px; color: var(--quiet); padding-top: 0; }
+.sees tbody th { font-weight: 600; }
+.meter { display: inline-block; vertical-align: 1px; width: 76px; height: 11px; margin-right: 10px; background: #fff; border: 1px solid var(--ink); }
+.meter i { display: block; height: 100%; background: var(--ai); }
+.chip { display: inline-block; width: 16px; height: 12px; margin-right: 8px; vertical-align: -1px; }
+
+.alternatives { border-collapse: separate; border-spacing: 3px; width: 100%; }
+.alternatives caption { text-align: left; font-size: 15px; color: var(--quiet); padding: 0 3px 6px; }
+.alternatives th { text-align: left; font-weight: 500; font-size: 16px; padding: 4px 12px 4px 0; white-space: nowrap; }
+.alternatives thead th { font-weight: 400; font-size: 15px; color: var(--quiet); padding-left: 12px; }
+.alternatives tbody td { padding: 14px 12px; font: 600 22px/1 var(--narrow); font-variant-numeric: tabular-nums; }
+.alternatives .c0 { background: var(--soft); }
+.alternatives .c1 { background: #d5dad7; }
+.alternatives .c2 { background: #a7afac; }
+.alternatives .c3 { background: #535e62; color: #fff; }
+.alternatives .now { outline: 3px solid var(--ai); }
+
+.learned-table { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 760px; }
+.learned-table th { text-align: left; font-weight: 500; font-size: 16px; padding: 6px 12px 6px 0; vertical-align: top; }
+.learned-table thead th { font-weight: 400; color: var(--quiet); }
+.learned-table td { padding: 8px 12px; font-size: 16px; line-height: 1.25; white-space: nowrap; background: #e6ebf2; }
+.learned-table td b { font-weight: 600; }
+.learned-table tbody th::first-letter { text-transform: uppercase; }
+.learned-table .first > * { border-top: 5px solid var(--ground); }
+.learned-table .s1 { background: #b7cbe8; }
+.learned-table .s2 { background: #2f69c0; color: #fff; }
+.learned-table .s3 { background: #143f85; color: #fff; }
+.learned-table .rare { background: none; color: var(--quiet); box-shadow: inset 0 0 0 1px var(--line); }
+.learned-table .now { outline: 3px solid var(--ink); }
+
+@media (max-width: 960px) {
+  .inside { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .meter { display: none; }
+  .sees :is(th, td) { padding-right: 10px; }
+  .sees thead th { white-space: normal; vertical-align: bottom; }
+  .alternatives tbody td { padding: 12px 8px; }
+  .alternatives thead th { padding-left: 8px; white-space: normal; }
+}

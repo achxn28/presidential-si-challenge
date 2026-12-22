@@ -36,8 +36,12 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   return found;
 }
 
-const either = <T,>(live: string, file: string) =>
-  findSource().then((s) => json<T>(s === "live" ? live : `${base}/${file}.json`));
+/** Asks the backend first, and falls back to the recorded file if it cannot answer. */
+async function either<T>(live: string, file: string): Promise<T> {
+  const recorded = `${base}/${file}.json`;
+  if ((await findSource()) === "recorded") return json<T>(recorded);
+  return json<T>(live).catch(() => json<T>(recorded));
+}
 
 export const loadMeta = () => once("meta", () => either<Meta>("/api/meta", "meta"));
 export const loadPolicy = () => once("policy", () => either<Policy>("/api/policy", "policy"));

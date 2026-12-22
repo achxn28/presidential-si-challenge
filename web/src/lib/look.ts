@@ -1,11 +1,10 @@
 import type { RuleKey } from "./types";
 
-/** Control-room rule: gray is healthy, warm color means trouble, blue is AI work. */
+/** Control-room rule: gray is healthy, warm color means strain, blue is AI work. */
 export const INK = "#1d2428";
-export const QUIET = "#5a6468";
-export const LINE = "#b3b8b5";
-export const LAND = "#c6cac6";
-export const GROUND = "#e6e7e4";
+export const QUIET = "#566065";
+export const LINE = "#cfd4d1";
+export const LAND = "#d3d8d5";
 export const AI = "#1f5fbf";
 
 const STRAIN: [limit: number, color: string][] = [
@@ -23,11 +22,12 @@ export const STRAIN_KEY = [
   { color: "#b3261e", label: "record or above" },
 ];
 
+/** Color for the three strategies people would really follow, grays for the reference cases. */
 export const RULE_COLOR: Record<RuleKey, string> = {
-  none: "#7b8488",
+  none: "#8b9496",
   greenest: "#2f8a4c",
-  calmest: "#b8601a",
-  fixed: "#7a4fa3",
+  calmest: "#a8528f",
+  fixed: "#5b666a",
   learned: AI,
   shared: INK,
 };
@@ -38,8 +38,10 @@ const formats = [0, 1, 2, 3].map(number);
 /** Three significant-ish digits, never more than needed. */
 export const show = (value: number, digits = value >= 100 ? 0 : value >= 10 ? 1 : 2) =>
   formats[digits].format(value);
-export const percent = (value: number) =>
-  `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(0)}%`;
+export const signed = (value: number, digits: number) => {
+  const text = Math.abs(value).toFixed(digits);
+  return Number(text) === 0 ? text : `${value > 0 ? "+" : "−"}${text}`;
+};
 
 const central = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", ...options });

@@ -37,17 +37,23 @@ export function regionShape(region: Region): string {
 /** Where each region's marker and label sit, in map units. Placed by hand to avoid collisions. */
 export const PLACE: Record<
   string,
-  { x: number; y: number; label: [dx: number, dy: number]; anchor: "start" | "middle" | "end" }
+  {
+    x: number;
+    y: number;
+    label: [dx: number, dy: number];
+    anchor: "start" | "middle" | "end";
+    onLand?: boolean; // the label sits on the region's own color
+  }
 > = {
-  BPAT: { x: 150, y: 118, label: [0, 42], anchor: "middle" },
+  BPAT: { x: 150, y: 118, label: [0, 42], anchor: "middle", onLand: true },
   CISO: { x: 104, y: 318, label: [34, 34], anchor: "start" },
-  SWPP: { x: 440, y: 262, label: [0, 40], anchor: "middle" },
-  ERCO: { x: 448, y: 478, label: [0, 62], anchor: "middle" },
-  MISO: { x: 588, y: 232, label: [0, 50], anchor: "middle" },
-  SOCO: { x: 720, y: 438, label: [0, 48], anchor: "middle" },
+  SWPP: { x: 440, y: 262, label: [0, 40], anchor: "middle", onLand: true },
+  ERCO: { x: 442, y: 456, label: [2, 56], anchor: "middle", onLand: true },
+  MISO: { x: 588, y: 232, label: [0, 50], anchor: "middle", onLand: true },
+  SOCO: { x: 720, y: 438, label: [0, 48], anchor: "middle", onLand: true },
   PJM: { x: 778, y: 272, label: [44, 26], anchor: "start" },
   NYIS: { x: 828, y: 172, label: [-26, -34], anchor: "end" },
-  ISNE: { x: 893, y: 146, label: [51, 54], anchor: "end" },
+  ISNE: { x: 893, y: 146, label: [-22, -80], anchor: "end" },
 };
 
 export interface Arc {

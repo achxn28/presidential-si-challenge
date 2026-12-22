@@ -1,8 +1,13 @@
-import { useState } from "react";
-import { clock, useHour, useLoaded, usePlaying } from "./clock";
-import { loadPolicy, loadResult, loadRun } from "./data";
-import { LAND, day, hourOfDay, strainColor } from "./look";
-import type { Meta, Policy, Run, ScenarioKey } from "./types";
+import { useEffect, useState } from "react";
+import { clock, useHour } from "../lib/clock";
+import { loadPolicy, loadResult, loadRun } from "../lib/data";
+import { useLoaded } from "../lib/loaded";
+import { LAND, day, hourOfDay, signed, strainColor } from "../lib/look";
+import { worstLoads } from "../lib/run";
+import type { Meta, Policy, Run, ScenarioKey } from "../lib/types";
+import { PageHead, Problem } from "../ui/Page";
+import { PlayButton } from "../ui/PlayButton";
+import { Segmented } from "../ui/Segmented";
 
 const SHARPNESS = ["Spread wide", "Lean in", "Focus", "Chase"];
 const PACE = ["slowly", "steadily", "at once"];
@@ -11,23 +16,27 @@ interface Quitting {
 }
 const SIZE = ["Large", "Medium", "Small"];
 
-export function OperatorView({ meta, scenario }: { meta: Meta; scenario: ScenarioKey }) {
+export function Company({ meta, scenario }: { meta: Meta; scenario: ScenarioKey }) {
   const [who, setWho] = useState(0);
   const policy = useLoaded(loadPolicy, "policy");
   const request = { scenario, rule: "learned" as const, ai_gw: 30, adoption: 1, flexible: 0.5 };
   const run = useLoaded(() => loadRun(request), JSON.stringify(request));
   const tried = useLoaded(() => loadResult<Quitting>("quitting"), "quitting");
+  // Opened directly, start at the tightest hour of the week instead of its first midnight.
+  useEffect(() => {
+    if (!run.value || clock.now > 0) return;
+    const loads = worstLoads(meta, run.value);
+    clock.seek(loads.indexOf(Math.max(...loads)));
+  }, [meta, run.value]);
+  useEffect(() => () => clock.pause(), []);
   const problem = policy.error ?? run.error ?? tried.error;
   return (
-    <main className="operator">
-      <header className="intro">
-        <h1>One company, one hour, and everything it is not allowed to know.</h1>
-        <p>
-          Each CarbonMesh operator decides alone. It never learns what its rivals plan, but it can
-          notice when a region keeps coming in busier than forecast.
-        </p>
-      </header>
-      {problem && <p className="problem" role="alert">This view could not be loaded ({problem}).</p>}
+    <main className="company">
+      <PageHead title="A CarbonMesh company decides with public data and its own bills.">
+        It never learns what its 23 rivals plan. It can notice when a region keeps coming in busier
+        than forecast at a certain hour, and treat that as a sign of a crowd.
+      </PageHead>
+      {problem && <Problem>This view could not be loaded ({problem}).</Problem>}
       {!problem && !(policy.value && run.value && tried.value) && <p>Loading what the companies learned…</p>}
       {policy.value && run.value && tried.value && (
         <Inside
@@ -53,7 +62,6 @@ function Inside(props: {
 }) {
   const { meta, policy, run, tried, who, pick } = props;
   const hour = Math.min(useHour(), run.time.length - 1);
-  const playing = usePlaying();
   const mine = run.operators[who];
   const learned = policy.operators[who];
   const info = meta.operators.find((o) => o.id === mine.id)!;
@@ -64,21 +72,18 @@ function Inside(props: {
   return (
     <>
       <div className="controls">
-        <fieldset>
-          <legend>Company</legend>
-          {policy.operators.map((o, i) => (
-            <label key={o.id} className="pick">
-              <input type="radio" name="who" checked={i === who} onChange={() => pick(i)} />
-              <span>
-                {SIZE[i]}, {meta.operators.find((x) => x.id === o.id)!.average_gw.toFixed(1)} GW
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <Segmented
+          name="who"
+          legend="Company"
+          value={who}
+          options={policy.operators.map((o, i) => ({
+            value: i,
+            label: `${SIZE[i]}, ${meta.operators.find((x) => x.id === o.id)!.average_gw.toFixed(1)} GW`,
+          }))}
+          change={pick}
+        />
         <div className="hour-pick">
-          <button type="button" className="play small" onClick={clock.toggle}>
-            {playing ? "Pause" : "Play"}
-          </button>
+          <PlayButton />
           <label>
             <span>
               <b>{day(run.time[hour])}</b> {hourOfDay(run.time[hour])} Central
@@ -96,15 +101,15 @@ function Inside(props: {
 
       <div className="inside">
         <section>
-          <h2>What it sees</h2>
+          <h2>What it knows this hour</h2>
           <div className="scroll">
             <table className="sees">
               <thead>
                 <tr>
                   <th scope="col">Its sites</th>
-                  <th scope="col">Its load now</th>
-                  <th scope="col">Forecast</th>
-                  <th scope="col">Usual surprise</th>
+                  <th scope="col">Its load</th>
+                  <th scope="col">Forecast, share of record</th>
+                  <th scope="col">Recent surprise</th>
                 </tr>
               </thead>
               <tbody>
@@ -124,11 +129,10 @@ function Inside(props: {
                       </td>
                       <td>
                         <i className="chip" style={{ background: strainColor(forecast) ?? LAND }} />
-                        {Math.round(100 * forecast)}% of record
+                        {Math.round(100 * forecast)}%
                       </td>
                       <td>
-                        {crowd >= 0 ? "+" : "−"}
-                        {Math.abs(crowd).toFixed(1)} GW
+                        {signed(crowd, 1)} GW
                       </td>
                     </tr>
                   );
@@ -137,52 +141,38 @@ function Inside(props: {
             </table>
           </div>
           <p className="fine">
-            “Usual surprise” is how far demand has recently landed above or below forecast at this
-            hour. Rivals leave their footprint there, mixed in with ordinary forecast error.
+            “Recent surprise” is how far demand has lately landed above or below forecast at this hour.
+            Rivals show up in it, mixed with ordinary forecast error.
+          </p>
+          <p className="fine">
+            Rivals’ queues, sites and plans are not in the table because the company cannot see them.
+            One of our tests changes a company’s private queue and checks that nobody else reacts.
           </p>
         </section>
 
         <section>
-          <h2>What it never sees</h2>
-          <div className="rivals" role="img" aria-label="23 rival companies, all hidden">
-            {Array.from({ length: 23 }, (_, i) => (
-              <i key={i} />
-            ))}
-          </div>
+          <h2>
+            What it does: {SHARPNESS[Math.floor(action / 3)].toLowerCase()}, moving {PACE[action % 3]}
+          </h2>
+          <Alternatives
+            change={tried.learned.bill_change_percent[`0|${mine.id}`]}
+            action={action}
+          />
           <p className="fine">
-            23 rivals: their queues, their sites, their plans. An automated test changes one
-            company’s private queue and checks that no other company reacts that hour.
+            “Spread wide” divides work over many regions and hours. “Chase” sends everything to the
+            single best one, which is what every company did before training. For each cell, this company
+            kept that one setting for twelve weeks while its rivals carried on as usual.
           </p>
         </section>
-
-        <section className="decides">
-          <h2>
-            What it does now: {SHARPNESS[Math.floor(action / 3)].toLowerCase()}, moving{" "}
-            {PACE[action % 3]}
-          </h2>
-          <div className="choice">
-            <Alternatives
-              change={tried.learned.bill_change_percent[`0|${mine.id}`]}
-              action={action}
-            />
-            <div className="words">
-              <p>
-                Each cell is a full test: this company used that one habit for twelve weeks while
-                its 23 rivals carried on. The number is what happened to its bill.
-              </p>
-              <p>
-                “Spread wide” divides work over many regions and hours. “Chase” sends everything to
-                the single best one, which is how every company behaved before training.
-              </p>
-              <p>{variety(learned.best)}</p>
-            </div>
-          </div>
-          <details className="numbers">
-            <summary>Its full table: 36 situations, one choice each</summary>
-            <Habit policy={policy} learned={learned} situation={situation} />
-          </details>
-        </section>
       </div>
+
+      <section className="block">
+        <header>
+          <h2>Everything it learned</h2>
+          <p>{variety(learned.best)}</p>
+        </header>
+        <Learned policy={policy} learned={learned} situation={situation} />
+      </section>
     </>
   );
 }
@@ -191,19 +181,19 @@ function variety(best: number[]) {
   const counts = new Map<number, number>();
   for (const b of best) counts.set(b, (counts.get(b) ?? 0) + 1);
   const [favorite, times] = [...counts].sort((a, b) => b[1] - a[1])[0];
-  const habit = `${SHARPNESS[Math.floor(favorite / 3)].toLowerCase()}, ${PACE[favorite % 3]}`;
+  const setting = `“${SHARPNESS[Math.floor(favorite / 3)].toLowerCase()}, moving ${PACE[favorite % 3]}”`;
   return times === best.length
-    ? `It could pick a different habit in each of 36 situations. It learned the same one for all of them: ${habit}.`
-    : `It could pick a different habit in each of 36 situations. It settled on “${habit}” in ${times} of them.`;
+    ? `It could act differently in each of 36 situations, and learned the same thing for all of them: ${setting}.`
+    : `It could act differently in each of 36 situations. It settled on ${setting} in ${times} of them.`;
 }
 
-/** What each habit would have done to this company's bill. */
+/** What each setting would have done to this company's bill. */
 function Alternatives({ change, action }: { change: number[]; action: number }) {
   const shade = (v: number) => (v < 1 ? "c0" : v < 4 ? "c1" : v < 10 ? "c2" : "c3");
   return (
     <div className="scroll">
       <table className="alternatives">
-        <caption>Change in its bill if it always used one habit</caption>
+        <caption>Change in its bill if it always used one setting</caption>
         <thead>
           <tr>
             <td />
@@ -220,8 +210,7 @@ function Alternatives({ change, action }: { change: number[]; action: number }) 
                 const value = change[s * 3 + k];
                 return (
                   <td key={p} className={`${shade(value)}${s * 3 + k === action ? " now" : ""}`}>
-                    {value >= 0.05 ? "+" : value <= -0.05 ? "−" : ""}
-                    {Math.abs(value).toFixed(1)}%
+                    {signed(value, 1)}%
                   </td>
                 );
               })}
@@ -234,7 +223,7 @@ function Alternatives({ change, action }: { change: number[]; action: number }) 
 }
 
 /** The whole learned policy: 36 situations, one choice each. */
-function Habit(props: {
+function Learned(props: {
   policy: Policy;
   learned: Policy["operators"][number];
   situation: number;
@@ -244,7 +233,7 @@ function Habit(props: {
   return (
     <>
       <div className="scroll">
-        <table className="habit-table">
+        <table className="learned-table">
           <thead>
             <tr>
               <th scope="col">Gain from shifting</th>
@@ -276,8 +265,13 @@ function Habit(props: {
                         key={t}
                         className={`s${sharp}${state === situation ? " now" : ""}${seen < 0.001 ? " rare" : ""}`}
                       >
-                        <b>{SHARPNESS[sharp]}</b>
-                        <span>{seen < 0.001 ? "hardly ever happens" : PACE[best % 3]}</span>
+                        {seen < 0.001 ? (
+                          "Hardly ever happens"
+                        ) : (
+                          <>
+                            <b>{SHARPNESS[sharp]}</b>, {PACE[best % 3]}
+                          </>
+                        )}
                       </td>
                     );
                   })}
@@ -288,7 +282,7 @@ function Habit(props: {
         </table>
       </div>
       <p className="fine">
-        Darker cells follow the forecast harder. The outlined cell is the situation this hour.
+        Darker cells follow the forecast more strongly. The outlined cell is this hour’s situation.
       </p>
     </>
   );
