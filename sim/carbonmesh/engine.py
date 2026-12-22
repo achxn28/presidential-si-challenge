@@ -7,7 +7,7 @@ Array axes, used consistently below:
     h  hours left before the deadline, minus one          tau  hours from now
 """
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -33,7 +33,7 @@ class Trace:
     moved: np.ndarray  # [hour, o, r], portable work run away from home
     waiting: np.ndarray  # [hour], flexible work still queued
     late: np.ndarray  # [hour], work that newly missed its deadline
-    bill: np.ndarray  # [hour, n], dollars (thousands) for flexible work
+    bill: np.ndarray  # [hour, n], thousands of dollars for flexible work
     arrived: np.ndarray  # [hour], all work
     crowd: np.ndarray  # [hour, r], crowd estimate for that hour
     operator_load: np.ndarray | None = None  # [hour, n, r]
@@ -400,7 +400,3 @@ def simulate(
             trace.situation[i] = s["situation"]
     trace.extra["queued_after"] = float(sim.pausable.sum() + sim.portable.sum())
     return trace
-
-
-def with_settings(rule: Rule, **changes) -> Rule:
-    return replace(rule, **changes)

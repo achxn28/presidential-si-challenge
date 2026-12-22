@@ -25,7 +25,7 @@ Flexible computing is one of the most promising ways to connect AI load to the g
 
 The tools for this already exist. Software such as the Carbon Aware SDK [5] tells a program where and when electricity is greenest. Each tool assumes it is the only one listening. If every operator reads the same public signal and reacts the same way, they all move to the same region in the same hour.
 
-This is Brian Arthur's **El Farol bar problem** [6]: the bar is only fun if it is not crowded, everyone decides at once, and nobody can ask the others. If everyone predicts a quiet night, everyone goes.
+This is Brian Arthur's **El Farol bar problem** [6]: the bar is only fun if it is not crowded, everyone decides at once, and nobody can ask the others. If everyone predicts a quiet night, everyone goes. The same effect is known in home energy research as a "rebound peak", for example when electric cars all charge in the cheapest hour [11].
 
 ### 1.2 Evidence that the problem is real, gathered before designing around it
 
@@ -431,6 +431,10 @@ Runs are deterministic, so identical requests are served from a cache.
 - Hourly steps hide the fastest swings, which are the ones grid engineers worry about most. Our swing numbers are therefore conservative in time resolution.
 - Operators, sites and workload mix are synthetic. No company publishes them.
 - EIA demand already contains today's data centers. We add new load on top.
+- Forecasts are treated as available 24 hours ahead at every hour. Real grids publish them once a day, so operators here see some hours a little early.
+- "Record" uses both years of data. In a real deployment the held-out year's record would not be known in advance.
+- Each grid's forecast is assumed to include AI load at its long-run average. Operators know that regional average, but not who is behind it.
+- "Shared plans" is an iterative heuristic, not a proven optimum. It is a strong reference, not an upper bound.
 - The crowd signal would be weaker in reality, because ordinary forecast error hides small footprints.
 
 ## 15. References
@@ -445,3 +449,5 @@ Runs are deterministic, so identical requests are served from a cache.
 8. Lawrence Berkeley National Laboratory (2024). 2024 United States Data Center Energy Usage Report. https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report
 9. Lin, L., & Chien, A. A. (2023). Adapting Datacenter Capacity for Greener Datacenters and Grid. https://arxiv.org/abs/2301.03148 (shows large single adaptations can harm the grid)
 10. U.S. EIA. Hourly Electric Grid Monitor (EIA-930). https://www.eia.gov/electricity/gridmonitor/
+11. Hirth, L. (2026). Smart charging without rebound peaks. https://arxiv.org/abs/2610.34133 (the same herding effect in electric cars, and how price feedback limits it)
+12. Jiang, W. et al. (2025). Can Carbon-Aware Electric Load Shifting Reduce Emissions? https://arxiv.org/abs/2504.07248 (many carbon-following users inside a market model)

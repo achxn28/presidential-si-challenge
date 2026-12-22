@@ -1,56 +1,93 @@
-# presidential-si-challenge
+# CarbonMesh
 
-## 4. Can decentralized computing reduce the energy consumption of AI infrastructure?
+**Can rival AI companies, who cannot see each other's plans, ease the strain on the power grid without stampeding it?**
 
-**Field:** Distributed systems, cloud computing, sustainability
+CarbonMesh is a simulation of 24 competing AI companies on nine real U.S. power grids. Each company has work that can wait or move. Each one learns, alone, how hard to follow the public forecast. You can replay a real week on two maps side by side and see what each habit does to the grid.
 
-### Simulation
+Built for the 2027 Presidential SI Challenge, High School Trailblazer Track, by Andrew Chin, Tahmid Islam and Alex Wang.
 
-Create a distributed computing network where each agent represents a server with:
+![Left: everyone chases the greenest grid and the Northwest passes its record demand. Right: CarbonMesh in the same hour.](docs/screenshot.png)
 
-- Processing capacity
-- Power consumption
-- Network latency
-- Current workload
-- Electricity costs
-- Hardware availability
-- Regional electricity carbon intensity
+## Run it
 
-Incoming computing jobs have different deadlines, computational requirements, and latency constraints.
+You need Python 3.12, Node 22 or newer, [uv](https://docs.astral.sh/uv/) and [pnpm](https://pnpm.io).
 
-### Experiments
+Set up once:
 
-Compare workload distribution algorithms:
+```bash
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e "sim[dev,docs]" && pnpm --dir web install
+```
 
-- Round-robin
-- Least-loaded server
-- Lowest-latency routing
-- Carbon-aware scheduling
-- Decentralized load balancing
-- Reinforcement learning
+Start the backend:
 
-### Research Questions
+```bash
+.venv/bin/uvicorn carbonmesh.api:app --port 8000
+```
 
-- Can delaying nonurgent computing tasks reduce carbon emissions?
-- When does moving workloads between data centers consume more energy than it saves?
-- Can decentralized scheduling outperform centralized scheduling when information is stale?
-- How much latency must users sacrifice to achieve meaningful energy savings?
+In a second terminal, start the interface, then open http://localhost:5173:
 
-### Potential Real-World Insight
+```bash
+pnpm --dir web dev
+```
 
-Identify when geographically distributing computing workloads becomes environmentally or economically inefficient.
+The interface also works with no backend. It then shows recorded runs, and the two sliders are hidden. API documentation is at http://localhost:8000/docs.
 
-### AI Component
+## What we found
 
-Train a scheduling agent to balance electricity consumption, carbon emissions, and latency.
+Results are from July 2025 to June 2026, a year the companies never trained on, with 30 GW of new AI load.
 
-### Relevant Theory
+| Habit | Grid strain, TWh | New peak, GW | Typical swing, GW/h | Worst swing, GW/h | Carbon, kg/MWh |
+|---|---|---|---|---|---|
+| No shifting | 9.6 | 17.6 | 0.6 | 0.2 | 316 |
+| Everyone chases the greenest grid | 11.0 | 17.6 | 4.8 | 8.4 | 288 |
+| Everyone chases the least-strained grid | 5.3 | 5.5 | 3.4 | 7.7 | 300 |
+| Best fixed rule, tuned centrally | 5.2 | 5.3 | 1.8 | 3.4 | 310 |
+| **CarbonMesh** | 5.2 | 5.3 | 1.6 | 5.3 | 310 |
+| Shared plans (unrealistic reference) | 5.2 | 5.3 | 1.4 | 3.0 | 309 |
 
-- Distributed optimization
-- Load balancing
-- Queueing theory
-- Multi-objective optimization
+- Chasing the greenest grid strains the grid more than doing nothing.
+- CarbonMesh comes within 2% of the cost of a version where companies share all their plans.
+- It ties the best fixed rule on cost and has a larger worst swing. It gets there with no central tuner.
 
-### Validation
+Limits are listed in [the design document](docs/DESIGN.md#14-known-limits). This is a simulation with invented companies, not a forecast or a controller.
 
-Validate portions of the simulation by deploying a small distributed computing cluster and measuring its behavior.
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| [proposal-draft.md](proposal-draft.md), [PDF](proposal-draft.pdf) | The competition proposal |
+| [docs/DESIGN.md](docs/DESIGN.md) | The full design: network, hour-by-hour rules, learning, decisions |
+| [sim/carbonmesh](sim/carbonmesh) | Simulator, learning, experiments and backend |
+| [sim/tests](sim/tests) | Automated tests |
+| [web/src](web/src) | The interface |
+| [results](results) | Every measured result, and the trained tables |
+
+## Reproduce the results
+
+Run the tests:
+
+```bash
+cd sim && ../.venv/bin/pytest -n 6
+```
+
+Retrain and rerun every experiment. Delete `results/agents` first to retrain from nothing. It takes roughly half an hour on a ten-core laptop:
+
+```bash
+cd sim && ../.venv/bin/python -m carbonmesh.experiments all
+```
+
+Refresh the recorded runs, then the proposal PDF (this needs Google Chrome):
+
+```bash
+cd sim && ../.venv/bin/python -m carbonmesh.export
+```
+
+```bash
+.venv/bin/python docs/proposal/build.py
+```
+
+The cleaned grid data is in the repository. To rebuild it, download the EIA-930 balance files named in [data.py](sim/carbonmesh/data.py) into `data/raw` and run `python -m carbonmesh.data`.
+
+## Data
+
+U.S. Energy Information Administration, [Hourly Electric Grid Monitor (Form EIA-930)](https://www.eia.gov/electricity/gridmonitor/). Map shapes are from the U.S. Census Bureau.
