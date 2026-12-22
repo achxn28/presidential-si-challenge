@@ -22,11 +22,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FONTS = ROOT / "web/node_modules/@fontsource"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-AI, INK, QUIET, LINE = "#1f5fbf", "#1d2428", "#505a5e", "#b3b8b5"
-COLOR = {"none": "#7b8488", "greenest": "#2f8a4c", "calmest": "#b8601a", "fixed": "#7a4fa3",
-         "learned": AI, "shared": INK}
+# The same colors as web/src/lib/look.ts.
+AI, INK, QUIET, LINE = "#1f5fbf", "#1d2428", "#566065", "#cfd4d1"
+COLOR = {"none": "#8b9496", "greenest": "#2f8a4c", "calmest": "#a8528f", "fixed": "#5b666a",
+         "learned": AI, "shared": INK, "retuned": INK}
 NAME = {"none": "No shifting", "greenest": "Greenest grid", "calmest": "Least-strained",
         "fixed": "Best fixed rule", "learned": "CarbonMesh", "shared": "Shared plans"}
+END_NAME = NAME | {"retuned": "Retuned rule"}
 
 
 def results(name: str) -> dict:
@@ -69,11 +71,12 @@ def bars() -> str:
     return svg(636, 350, out)
 
 
-def lines(name, rules, metric, title, x_title, x_label, x0=0, ticks=4) -> list[str]:
+def lines(name, rules, metric, title, x_title, x_label, x0=0, ticks=4, extra=None) -> list[str]:
     data = results(name)
     levels = data["levels"]
-    series = {r: [data["cases"][f"{r}|{x:g}"][metric] for x in levels] for r in rules}
-    top = max(v["high"] for s in series.values() for v in s)
+    series = {r: {x: data["cases"][f"{r}|{x:g}"][metric] for x in levels} for r in rules}
+    series |= extra or {}
+    top = max(v["high"] for s in series.values() for v in s.values())
     step = next(s for s in (0.5, 1, 2, 5, 10, 20, 25, 50, 100) if top / s <= ticks + 1)
     left, right, upper, lower = x0 + 30, x0 + 190, 34, 206
 
@@ -93,7 +96,7 @@ def lines(name, rules, metric, title, x_title, x_label, x0=0, ticks=4) -> list[s
     out.append(text((left + right) / 2, lower + 40, x_title, "middle", fill=QUIET))
     ends = []
     for r, values in series.items():
-        points = [(sx(x), sy(v["mean"])) for x, v in zip(levels, values, strict=True)]
+        points = [(sx(x), sy(v["mean"])) for x, v in values.items()]
         out.append(f'<path d="M{"L".join(f"{x:.1f} {y:.1f}" for x, y in points)}" fill="none" '
                    f'stroke="{COLOR[r]}" stroke-width="2.4"/>')
         out += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="{COLOR[r]}"/>' for x, y in points]
@@ -103,15 +106,20 @@ def lines(name, rules, metric, title, x_title, x_label, x0=0, ticks=4) -> list[s
         b[0] = max(b[0], a[0] + 18)
     for y, r, actual in ends:
         out += [(f'<path d="M{right + 5} {actual:.1f}L{right + 13} {y:.1f}" stroke="{COLOR[r]}" '
-                'stroke-width="1.5"/>'), text(right + 16, y + 5, NAME[r])]
+                'stroke-width="1.5"/>'), text(right + 16, y + 5, END_NAME[r])]
     return out
 
 
 def sweeps() -> str:
     adoption = lines("adoption", ["greenest", "calmest", "learned"], "typical_swing_gw",
                      "Typical swing, GW per hour", "Companies that shift", lambda v: f"{v:.0%}")
-    growth = lines("growth", ["none", "greenest", "calmest", "learned"], "added_peak_gw",
-                   "New peak, GW above records", "New AI load, GW", lambda v: f"{v:g}", x0=324)
+    metric = "added_peak_gw"
+    # The fixed rule was tuned at 30 GW, and again at 60 and 90.
+    retuned = {30: results("growth")["cases"]["fixed|30"][metric]} | {
+        x: results("retune")["cases"][f"fixed|{x}"][metric] for x in (60, 90)}
+    growth = lines("growth", ["none", "greenest", "calmest", "learned"], metric,
+                   "New peak, GW above records", "New AI load, GW", lambda v: f"{v:g}", x0=324,
+                   extra={"retuned": retuned})
     return svg(634, 250, adoption + growth)
 
 
@@ -133,7 +141,7 @@ def network() -> str:
         out += [(f'<rect x="{x - 35}" y="18" width="130" height="44" fill="#fff" stroke="{INK}" '
                 'stroke-width="1.6"/>'), text(x + 30, 45, name, "middle", 600)]
     for name, x in grids:
-        out += [f'<rect x="{x - 32}" y="124" width="124" height="40" fill="#d5d9d5"/>',
+        out += [f'<rect x="{x - 32}" y="124" width="124" height="40" fill="#d3d8d5"/>',
                 text(x + 30, 149, name, "middle", 500)]
     out.append(f'<path d="M28 178H608" stroke="{INK}" stroke-width="1.5"/>')
     out.append(text(318, 200, "Published for everyone: demand forecast, actual demand, power mix",

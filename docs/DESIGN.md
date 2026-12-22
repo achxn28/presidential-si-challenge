@@ -124,7 +124,11 @@ sim/
   tests/                  conservation, capacity, privacy, no peeking, learning, API
 results/                  measured results (JSON) and trained policy
 web/
-  src/                    interface
+  src/views/              the three pages: control room, findings, inside a company
+  src/charts/             map, timeline, scoreboard, one-grid week, line and bar charts
+  src/ui/                 controls and page parts shared by every view
+  src/lib/                data loading, playback clock, colors, geography, link state
+  src/styles/             one stylesheet per view, plus shared base and chart styles
   public/data/            exported traces for serverless hosting
 ```
 
@@ -394,7 +398,7 @@ The ranking holds in every world. Chasing the greenest grid always costs more th
 | $30 | 1.70 (1.65 to 1.73) | 5.10 (4.98 to 5.22) | 2765 (2764 to 2766) |
 | $100 | 1.39 (1.36 to 1.41) | 4.54 (4.40 to 4.76) | 2817 (2811 to 2822) |
 
-**E7. Breaking away.** Five companies in each of two fleets tried every action for twelve weeks while rivals stayed put. Under a shared gentle rule (sharpness 1.5, pace 8%), the best deviation cut a company's bill by 6.5 (5.8 to 7.2)%. Under the learned habits it cut it by 1.0 (0.4 to 1.6)%. So learned habits are close to, but not exactly at, a point where nobody gains by changing.
+**E7. Breaking away.** Five companies in each of two fleets tried every action for twelve weeks while rivals stayed put. Under a shared gentle rule (sharpness 1.5, pace 8%), the best deviation cut a company's bill by 6.5 (5.8 to 7.2)%. With learned settings it cut the bill by 1.0 (0.4 to 1.6)%, so they are close to, but not exactly at, a point where nobody gains by changing.
 
 ## 10. Verification
 
@@ -465,9 +469,9 @@ Runs are deterministic, so identical requests are served from a cache.
 
 **Views**
 
-1. **Control room.** Two maps of the same real week, same hour, different policy. Regions fill with strain; blue streams show work moving. Below, a timeline strip of all nine grids that can be scrubbed. The two maps make the argument without narration.
+1. **Control room.** Two maps of the same real week, same hour, different policy. Regions fill with strain and blue dots show work moving. A headline states the result in words. Under the maps, one scoreboard compares both policies on four measures, and a timeline shows when the worst grid was strained under each. All of that fits on a laptop screen. Below it, one chart shows a single grid's demand against its record under both policies, and a strip shows all nine grids. Phones show one map at a time with a switch.
 2. **Findings.** The experiments as charts, each titled with what it shows, with uncertainty and a data table.
-3. **Inside a company.** What one operator sees, what it cannot see, what it does now, and what each alternative habit would have done to its bill.
+3. **Inside a company.** What one operator sees, what it cannot see, what it does now, and what each other setting would have done to its bill.
 
 **Rules:** nothing essential on hover only; every animation can be paused and respects reduced-motion settings; strain is also written as a number; works on a phone; every chart states its data period.
 
@@ -487,7 +491,7 @@ Runs are deterministic, so identical requests are served from a cache.
 | 8 | What-if replays instead of random exploration | weather noise hid the effect of single actions |
 | 9 | Remove the backlog feature (108 states to 36) | it left many cells almost unvisited and did not lower bills |
 | 10 | Remove the claim that operators learn *when* to hold back | the learned tables are nearly constant (section 9) |
-| 11 | Add E6 and E7 | private bills barely price swings, and a habit is only useful if selfish operators keep it |
+| 11 | Add E6 and E7 | private bills barely price swings, and a strategy is only useful if selfish operators keep it |
 | 12 | Tune the fixed rule by cost on year one, not by hand | the first hand-picked setting was a weaker competitor |
 | 13 | Add `retune` after E3 looked like a win for learning | the fixed rule had been left at its 30 GW setting, which was not a fair test |
 

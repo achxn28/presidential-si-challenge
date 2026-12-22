@@ -124,13 +124,12 @@ export function GridMap({ meta, run, label, chosen, choose }: Props) {
         {shapes.map((d, i) => (
           <path key={regions[i].key} d={d} className="region-edge" />
         ))}
-        <path d={shapes[chosen]} className="region-chosen" />
       </svg>
       <canvas ref={canvas} aria-hidden="true" />
       <svg viewBox={view} className="places" aria-hidden="true" fontSize={size}>
         {regions.map((r, i) => {
           const { x, y, label: [dx, dy], anchor, onLand } = places[i];
-          const strained = loads[i] >= 0.85;
+          const named = !small || loads[i] >= 0.85 || i === chosen;
           const fill = onLand ? (strainColor(loads[i]) ?? LAND) : "#fff";
           return (
             <text
@@ -142,8 +141,8 @@ export function GridMap({ meta, run, label, chosen, choose }: Props) {
               strokeWidth={size / 4}
               fill={onLand && loads[i] >= 0.95 ? "#fff" : INK}
             >
-              {(!small || strained) && <tspan>{r.name}</tspan>}
-              {(!small || strained) && (
+              {named && <tspan className={i === chosen ? "chosen" : ""}>{r.name}</tspan>}
+              {named && (
                 <tspan x={x + dx} dy="1.08em" className="load">
                   {Math.round(100 * loads[i])}%{small ? "" : " of record"}
                 </tspan>

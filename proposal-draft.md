@@ -12,7 +12,7 @@ Stuyvesant High School, New York, NY
 | Tahmid Islam | <span class="todo">[grade]</span> |
 | Alex Wang | <span class="todo">[grade]</span> |
 
-**Team Leader:** <span class="todo">[name and role of the registered adult]</span>
+**Team Leader:** <span class="todo">[name of the registered adult, and their school or community group]</span>
 
 **Presentation video:** <span class="todo">[password-free link, four minutes at most]</span>
 
@@ -21,37 +21,39 @@ Stuyvesant High School, New York, NY
 <!-- page -->
 # Summary
 
-AI data centers are becoming one of the largest new loads on the American power grid. Berkeley Lab estimates that U.S. data centers used 176 TWh in 2023 and could use 325 to 580 TWh in 2028 [1]. One promising answer is flexibility. Some AI work, such as training a model, can wait a few hours or run in another state. If data centers move that work away from strained hours, the grid can serve more of them.
+AI data centers are becoming one of the largest new loads on the American power grid. Berkeley Lab estimates that U.S. data centers used 176 TWh in 2023 and could use 325 to 580 TWh in 2028 [1]. Part of the answer may be flexibility, because some AI work, such as training a model, can wait a few hours or run in another state. If data centers keep that work out of strained hours, the grid can serve more of them.
 
-There is a catch. The companies are rivals. Each one can see the same public forecast, and none will tell the others its plans. If all of them pick the same "good" hour, that hour stops being good.
+The difficulty is that the companies are rivals. They all see the same public forecast, and none of them will tell the others its plans, so they can easily all pick the same "good" hour and turn it into a bad one.
 
-**CarbonMesh** asks whether rival companies can learn, separately, to use flexibility without crowding each other. We built a simulation of 24 competing AI companies on nine real U.S. grids, using two years of federal hourly data. In it, each company improves its own habit with Q-learning, using only its own records and public data.
+**CarbonMesh** asks whether rival companies can learn, separately, to use their flexibility without crowding each other. We built a simulation of 24 competing AI companies on nine real U.S. grids, using two years of federal hourly data. Each company improves its own strategy with Q-learning, using only its own records and public data.
 
-We trained on one year and tested on the next. With 30 GW of new AI load:
+We trained on the first year and tested on the second. With 30 GW of new AI load:
 
-- **Chasing the cleanest power backfires.** When every company does it, grid strain is 15% *higher* than if nobody shifted anything.
+- **Chasing the greenest grid backfires.** When every company does it, the grid is under 15% *more* strain than if nobody had shifted any work.
 - **CarbonMesh cuts strain by 46% and new demand peaks by 70%**, compared with no shifting.
 - **It comes close to cooperation.** Its cost is within 2% of a version where all companies share their plans.
-- **It does not beat a well-tuned fixed rule.** It ties one on cost, and its largest single swing is bigger. Its advantage is that nobody has to do the tuning or enforce it. With three times as much AI, the tuned rule wins.
+- **It does not beat a well-tuned fixed rule.** The two tie on cost, and the fixed rule has a smaller worst swing. With three times as much AI, the fixed rule wins if someone retunes it. CarbonMesh needs nobody to do that tuning or enforce the result.
 
-The result is a working tool. Anyone can replay a real winter storm on two maps side by side and see what each habit does to the grid. It is meant for grid planners and for the companies that would have to act. It is a simulation, not a controller, and it has not yet been tested with either group.
+You can try all of this in the working tool, which replays a real winter storm on two maps side by side. It is meant for grid planners and for the companies that would have to act. It is a simulation and does not control anything, and no planner or company has tested it yet.
+
+<span class="todo">[Team: one or two sentences on how this project changed your understanding of AI and its responsible use. The judges ask for this in the summary.]</span>
 
 <!-- page -->
 # The objective
 
 ## The problem
 
-A power grid has to match supply and demand every second. The hardest hours are rare: a January freeze, an August evening. Grids are built for those hours, so new load that avoids them is far easier to serve. Researchers at Duke University estimate that 76 GW of new load could fit on today's grid if it cut back for just 0.25% of its maximum uptime [2]. The federal AI Action Plan calls for "new and novel ways for large power consumers to manage their power consumption during critical grid periods" [3].
+A power grid has to match supply and demand every second. The hardest hours are rare, such as a January freeze or an August evening, and grids are built to survive them, so new load that stays out of those hours is far easier to serve. Researchers at Duke University estimate that 76 GW of new load could fit on today's grid if it cut back for just 0.25% of its maximum uptime [2]. The federal AI Action Plan calls for "new and novel ways for large power consumers to manage their power consumption during critical grid periods" [3].
 
-Most tools for this advise one company at a time. They read a public signal, such as where power is cleanest right now, and suggest moving work there. That is good advice for one company. It becomes bad advice when everyone takes it.
+Most tools for this advise one company at a time. They read a public signal, such as where power is cleanest right now, and suggest moving work there. That advice stops working once everyone follows it.
 
-Economists know this as the **El Farol bar problem** [4]. A bar is only fun if it is not crowded. Everyone decides at once, and nobody can ask the others. If everyone predicts a quiet night, everyone goes.
+Economists call this the **El Farol bar problem** [4]. A bar is only fun when it isn't crowded, everyone decides at the same time whether to go, and nobody can ask the others. If they all predict a quiet night, they all show up.
 
-Large loads that act together are already a concern. On July 10, 2024, a line fault in the Eastern grid led about 1,500 MW of data center-type load to disconnect at nearly the same moment. Grid operators had not anticipated it [5]. The cause was different from the one we study, but the lesson is similar: many data centers doing the same thing at once is a grid event.
+Large loads that act together already worry grid operators. On July 10, 2024, a line fault in the Eastern grid led about 1,500 MW of data center-type load to disconnect at nearly the same moment, which operators had not anticipated [5]. The cause was different from the one we study, but it shows what many data centers doing the same thing at once can do to a grid.
 
 ## Our question
 
-**Can competing AI operators, who cannot see each other's plans, learn to relieve the grid without stampeding it?**
+**Can competing AI companies, who cannot see each other's plans, learn to relieve the grid without stampeding it?**
 
 | We ask | We measure |
 |---|---|
@@ -62,110 +64,110 @@ Large loads that act together are already a concern. On July 10, 2024, a line fa
 
 ## Who it affects
 
-Grid operators must keep supply and demand balanced. Families and businesses pay for new power plants and lines when peaks grow. AI companies need grid connections to grow. All three gain if flexible load behaves predictably.
+Grid operators must keep supply and demand balanced. Families and businesses pay for new power plants and lines when peaks grow, and AI companies need grid connections to grow. All of them gain if flexible load behaves predictably.
 
 <!-- page -->
 # The solution
 
 ## A country of rivals
 
-The model has two layers. The lower layer is public: nine real grid regions. The upper layer is private: 24 companies, each with data centers in three to seven regions. There are no links between companies. They affect each other only by using the same grid.
+The model has two layers. The lower one is public and holds nine real grid regions. The upper one is private and holds 24 companies, each with data centers in three to seven regions. The companies have no links to each other and only interact by using the same grids.
 
-<!-- figure:network Three of the 24 companies. Blue lines show where each has data centers. The missing link between companies is the heart of the problem. -->
+<!-- figure:network Three of the 24 companies. Blue lines show where each has data centers. Companies cannot see one another. -->
 
 Each hour of the simulation follows the same steps:
 
-1. New work arrives. Half must run now. A quarter can wait 4 to 24 hours. A quarter can wait *and* move to the company's other sites.
+1. New work arrives. Half must run now, a quarter can wait 4 to 24 hours, and a quarter can wait *and* move to the company's other sites.
 2. Each company reads the public demand forecast and scores every region and hour it could use.
 3. It spreads its flexible work over the good options, within the limits of its sites and deadlines.
-4. The grid sets a price from the load that *actually* shows up, not the forecast. If everyone came, everyone pays.
+4. The grid sets a price from the load that actually shows up, so when everyone arrives together, everyone pays more.
 
-Demand, forecasts and power mix come from the U.S. Energy Information Administration's hourly grid monitor [6], July 2024 to June 2026. The 30 GW of new AI load comes from Berkeley Lab's projected growth to 2028 [1]. The companies are invented, because real ones do not publish this information.
+Demand, forecasts and power mix come from the U.S. Energy Information Administration's hourly grid monitor [6], July 2024 to June 2026. The 30 GW of new AI load comes from Berkeley Lab's projected growth to 2028 [1]. We invented the companies, because real ones do not publish this information.
 
 ## Seeing rivals without asking them
 
-A company cannot ask where its rivals are going, but rivals leave footprints. If a region keeps coming in above forecast at 3 a.m., someone is showing up at 3 a.m. Each company keeps a running average of that surprise for every region and hour. We call it **crowd memory**. It uses only published data, so it needs no agreement between companies.
+A company cannot ask where its rivals are going, but it can see what they leave behind. If demand in a region keeps coming in above forecast at 3 a.m., somebody is probably showing up there at 3 a.m. Each company keeps a running average of that gap for every region and hour, which we call **crowd memory**. It uses only published data.
 
 <!-- page -->
-# The solution: learning a habit
+# The solution: learning a strategy
 
-A company's habit has two parts: **how sharply** it follows the forecast (spread work widely, or send it all to the best slot) and **how fast** it changes its load. That gives 12 possible habits. CarbonMesh uses **Q-learning**, a method that learns the value of each choice from experience. Each company has its own table of 36 situations by 12 habits. We chose tables over a neural network because a person can read one.
+A company makes two choices each hour: **how sharply** to follow the forecast, from spreading work widely to sending it all to the best slot, and **how fast** to change its load. Together they give 12 possible settings. CarbonMesh uses **Q-learning**, which learns the value of each setting from experience, in a table of 36 situations by 12 settings that each company keeps to itself. We chose tables over a neural network because a person can read one.
 
-Every company starts as a stampeder. Its only reward is its own bill: energy at the real price, carbon, moving work, lateness, and a small charge for its own swings. Nothing rewards helping others.
+Every company starts out sending everything to the best slot at full speed. Its only reward is its own bill, which covers energy at the real price, carbon, moving work, lateness, and a small charge for its own swings. Nothing rewards it for helping others.
 
-**What made learning work.** Our first version barely beat random choice. Weather moved each bill far more than any decision did, so the signal was lost. We changed the question from "was my bill low?" to "what would my bill have been with each other habit?" Each company replays every past hour twelve ways, using its own records and the published demand. Nobody has to experiment on a real grid.
+**What made learning work.** Our first version barely beat random choice, because the weather moved each bill far more than any decision did. So we gave each company a way to ask what its bill would have been under every other setting. It replays each past hour twelve ways, using its own records and the published demand, and nobody has to experiment on a real grid.
 
 ## The working tool
 
-<!-- figure:maps The same hour of the January 2026 winter storm, from the live tool. Left: everyone chases the cleanest grid, and the Northwest reaches 113% of its record demand. Right: CarbonMesh, 97%. Circles show AI load in GW. -->
+<!-- figure:maps The same hour of the January 2026 winter storm, from the live tool. When every company chases the greenest grid, the Northwest reaches 113% of its record demand. Under CarbonMesh it reaches 97%. Circles show AI load in GW. -->
 
-The tool has three views. The **control room** replays a real week under any two habits. The **findings** page holds every chart with its uncertainty and data. **Inside a company** shows what one company can see, what it cannot, and what each other habit would have cost it. The map stays gray while grids are healthy, following the design practice of real control rooms, so color always means trouble.
+The **control room** replays a real week under any two strategies and shows, for each grid, how close demand came to its record. **Findings** holds every chart with its uncertainty and exact values. **Inside a company** shows what one company knew at a given hour, what it did, and what each other setting would have cost it. As in many real control rooms, the map stays gray while grids are healthy, so color always means strain.
 
-We considered NetLogo and kept its way of thinking: simple agents with local information. We used Python and a web page instead, because training takes many simulated weeks and a judge should not have to install anything.
+We considered NetLogo and kept its approach of simple agents with local information. We built the model in Python and the tool as a web page, because training takes many simulated weeks and a judge should not have to install anything.
 
 <!-- page -->
 # What we found
 
-All results use July 2025 to June 2026, a year the companies never saw in training. We compared six habits on identical weather and work, across eight random sets of 24 companies.
+These results use July 2025 to June 2026, a year the companies never trained on. We compared six strategies on identical weather and work, across eight random sets of 24 companies. A grid's "record" is its highest hourly demand in our two years of data, and "strain" is energy drawn above 90% of that record.
 
 <!-- figure:bars A full unseen year with 30 GW of new AI load. Black lines are 95% intervals across company sets. "Shared plans" is an unrealistic reference in which every company reveals its schedule. -->
 
-**Chasing green strains the grid.** It cut carbon per MWh by 9%, but raised strain 15% above doing nothing and caused the largest swings, up to 8.4 GW in one hour.
+**Chasing the greenest grid strains it.** It cut carbon per MWh by 9%, but strain ended up 15% higher than with no shifting, and AI load on a single grid jumped by as much as 8.4 GW in one hour.
 
 **Avoiding strain helps, and learning makes it calmer.** Sending everything to the least-strained grid cut new peaks from 17.6 to 5.5 GW, but the crowd still lurched from region to region. CarbonMesh kept the benefit and cut the typical swing by a further 53%.
 
-**Learning found one good habit, not a clever strategy.** Companies could act differently in 36 situations. In 77% of cases they learned the same choice: focus on good slots without piling into the single best one. That is close to the best fixed rule, which explains why the two tie on cost ($42.03 and $41.99 per MWh). The fixed rule has a smaller worst swing, 3.4 GW against 5.3. But it was tuned by someone who could see every company. CarbonMesh companies found theirs alone.
+**The companies learned less than we expected.** They could act differently in 36 situations, and in 77% of cases they learned the same setting, which favors good slots without piling into the single best one. That is close to the best fixed rule, so the two tie on cost ($42.03 and $41.99 per MWh). The fixed rule also has a smaller worst swing, 3.4 GW against 5.3, but it was tuned by someone who could see every company.
 
-**The carbon saving is small.** CarbonMesh cut carbon per MWh by only 1.8%. Relieving the grid and minimizing carbon are different goals, and a tool should say which one it serves.
+**The carbon saving is small.** CarbonMesh cut carbon per MWh by only 1.8%. In our model, relieving the grid and cutting carbon pull in different directions, and any tool like this should tell its users which one it serves.
 
 <!-- page -->
 # What we found: scale, trust and policy
 
-<!-- figure:sweeps Left: one habit becomes more harmful as more companies copy it. Right: the gap between habits widens as AI grows. From twelve held-out weeks. Intervals are in the tool. -->
+<!-- figure:sweeps Left: the same strategy causes bigger swings as more companies copy it. Right: strategies drift apart as AI grows. "Retuned rule" is a fixed rule tuned again at 60 and 90 GW. -->
 
-**It matters more as AI grows.** At 90 GW of new AI, never shifting would push grids 78 GW past their records. If everyone rushed to the least-strained grid, that would be 65 GW. With CarbonMesh it is 48 GW. Flexibility delays the need for new supply but does not remove it.
+**The choice matters more as AI grows.** At 90 GW of new AI, never shifting would push grids 78 GW past their records, against 48 GW with CarbonMesh. New supply would still be needed.
 
-**Coordination is worth more at that scale.** We retuned the best fixed rule for 90 GW. It beat CarbonMesh, with new peaks of 39 GW and a 4% lower cost. At 30 and 60 GW the two tie on cost.
+**At that scale, coordination is worth more.** A fixed rule retuned for 90 GW beat CarbonMesh, with new peaks of 39 GW and a 4% lower cost. At 30 and 60 GW the two tie on cost.
 
-**Would a selfish company cheat?** One company at a time tried all 12 habits while its rivals stayed put. Under a very gentle shared rule, cheating cut its bill by 6.5% on average. Once every company had learned its own habit, cheating saved only 1.0% (95% interval 0.4 to 1.6).
+**Would a selfish company cheat?** We let ten companies, one at a time, try all 12 settings while their rivals stayed put. Under a very gentle shared rule, the best switch cut a company's bill by 6.5% on average. Under CarbonMesh, where each company had already found its own setting, it saved 1.0% (95% interval 0.4 to 1.6).
 
-**A grid operator has a lever.** Private bills barely notice sudden jumps. We retrained the companies with a charge for each jump. At $100 per MW of change, the typical swing fell by half, from 2.9 to 1.4 GW per hour, and the worst by a quarter. Strain rose only 1%.
+**A grid operator can calm the companies with a charge.** A company's own bill barely notices a sudden jump in load. When we retrained the companies with a charge of $100 per MW of change, the typical swing fell from 2.9 to 1.4 GW per hour and the worst by a quarter, while strain rose 1%.
 
 ## How we checked the model
 
-- **27 automated tests** cover the simulator. Among them: energy in equals energy out, no site exceeds its capacity, and scrambling the future does not change a decision made today.
-- **A privacy test** gives one company extra work and confirms that no rival reacts in that hour.
-- **Taking pieces away** shows what matters. Without crowd memory, cost rises 2.5%. Hiding any one situation clue changes it by under 0.3%, so the clues add almost nothing.
-- **Changing our assumptions** about price and flexibility, in four ways, never changed the ranking. Chasing green always cost more than doing nothing.
+- **27 automated tests** cover the simulator. They check that no work is lost, that no site exceeds its capacity, and that scrambling the future does not change today's decisions.
+- **A privacy test** gives one company extra work and confirms that no rival reacts.
+- **We removed one piece at a time.** Without crowd memory, cost rises 2.5%. Hiding any one clue about the situation changes it by under 0.3%.
+- **We changed our assumptions** about price and flexibility in four ways. Chasing the greenest grid always cost more than doing nothing, and CarbonMesh stayed within 1% of the fixed rule.
 
 <!-- page -->
 # Safety
 
-CarbonMesh is an offline simulation. It controls no equipment and uses no personal data. The main risks come from how someone might use or trust it.
+CarbonMesh is an offline simulation. It controls no equipment, uses no personal data, and asks nothing of the people who open it. The main risks come from how its results are used.
 
 | Risk | What we did |
 |---|---|
 | **Used to control real load too early** | It has no connection to any data center or grid. A real trial would need the grid operator's approval, limits on how fast load can change, and a fallback to normal operation. |
 | **Critical work gets delayed** | Half of all work is marked "must run now" and is never moved. Late work is counted and reported, so skipping work cannot look like a saving. |
-| **Overstated benefits** | We report the ties and losses as well as the wins, with intervals. Results come from a year the model never trained on. |
+| **Overstated benefits** | We report ties and losses along with the wins, with intervals, on a year the companies never trained on. |
 | **Hidden harm to some regions** | The tool shows all nine grids at every hour, not only a national average. |
 | **Companies colluding** | Rivals sharing plans could raise legal and competition problems. CarbonMesh needs no contact between them. |
 | **Private information** | Companies in the model are invented. In practice each would learn from its own records, which never leave the company. |
-| **Decisions nobody can explain** | Every learned habit is a table that can be printed and read. |
-| **Errors in AI-assisted work** | Claude helped write the code and this draft. Automated tests check the model, and every chart is drawn directly from stored results. <span class="todo">[Team: describe your own review of the code and sources]</span> |
+| **Decisions nobody can explain** | Each company's learned strategy is a table that can be printed and read. |
+| **Errors in AI-assisted work** | Claude helped write the code and this draft. Automated tests check the model, and every chart is drawn directly from stored results. <span class="todo">[Team: describe how you worked together to check the code, sources and safety]</span> |
 
 ## A risk we found in our own idea
 
-A tool that helps one company can hurt everyone when it becomes popular. That is true of CarbonMesh too, so we tested it at every level of use from 0% to 100%. Peaks and strain kept falling as more companies joined, but swings grew. Anyone deploying tools like this should watch swings, not only averages.
+A tool that helps one company can hurt everyone once it becomes popular, and CarbonMesh is no exception. We tested it with 0% to 100% of companies using it. Peaks and strain kept falling as more joined, but the typical swing more than tripled, from 0.6 to 2.0 GW per hour. Anyone deploying a tool like this should watch swings as well as averages.
 
 ## What this cannot show
 
-Regions are single pools, so local line limits are missing. Hourly steps hide faster swings. The price curve is stylized. The companies are synthetic. Our results compare habits. They do not predict blackouts avoided or dollars saved.
+Each region is a single pool, so limits on local power lines are missing, and hourly steps hide faster swings. The price curve is simplified and the companies are invented. Our results can compare strategies, but they cannot predict blackouts avoided or money saved.
 
 <!-- page -->
 # Research supporting the novel approach
 
-Moving computing work to help the grid is not new. Neither is reinforcement learning for data centers, nor the discovery that many users chasing one signal can create a new peak. Here is where our work differs.
+Others have already moved computing work to help the grid, used reinforcement learning in data centers, and shown that many users chasing one signal can create a new peak. This table shows where our work differs.
 
 | Prior work | What it shows | What it leaves open |
 |---|---|---|
@@ -183,36 +185,34 @@ We looked for work on AI data centers that combines three things and did not fin
 
 1. **Rivals instead of teammates.** Each company learns only from its own bill.
 2. **Reading the crowd from public forecast errors,** in place of messages between companies.
-3. **Testing a popular habit at national scale,** on two years of real data from nine grids, including whether a selfish company would keep it.
+3. **Testing a popular strategy at national scale,** on two years of real data from nine grids, including whether a selfish company would keep it.
 
 We cannot prove that nobody has done this. The individual methods, such as Q-learning, come from earlier research. <span class="todo">[Team: add any feedback from mentors on novelty]</span>
 
 ## An idea we dropped
 
-Our first design had data centers learn when asking each other for updates was worth the energy. But one message uses about 2,000 times less energy than one AI prompt [14, 15]. The real barrier was never the cost of asking. It was that rivals will not answer.
+Our first design had data centers learn when asking each other for updates was worth the energy. Then we worked out that one message uses about 2,000 times less energy than one AI prompt [14, 15], so there was almost nothing to save. The harder problem is that rivals will not answer, and that became this project.
 
 <!-- page -->
 # Learning achievements
 
-<span class="todo">[This page must be written by the team, in your own words. The questions below are prompts, not answers. Delete them when you are done.]</span>
+<span class="todo">[The team must write this section in its own words. The notes below are the judges' questions, not answers. Delete them when you are done.]</span>
 
-**Andrew Chin** <span class="todo">[What did you work on? What was the hardest problem, and how did you get past it? What do you understand now that you did not in August?]</span>
+**Andrew Chin** <span class="todo">[Your role. What you learned. The hardest problem you faced and how you dealt with it.]</span>
 
 **Tahmid Islam** <span class="todo">[Same questions.]</span>
 
 **Alex Wang** <span class="todo">[Same questions.]</span>
 
-**As a team** <span class="todo">[How did you divide the work? When did you change your minds, and what convinced you? What did your Team Leader and mentors help with?]</span>
+**As a team** <span class="todo">[What research did you do yourselves? How did you check what the AI tools gave you, and how accurate was it? How did your Team Leader guide you?]</span>
 
 # Next steps
 
-**Put it in front of its users.** We have not yet tested the tool with a grid planner or a data center operator. That comes first. We want to know whether they trust the maps and which assumption they would change.
+**With three more weeks,** we would test a limit on how fast load may change, set by the grid operator, because CarbonMesh still allows a few large swings. We would also rebuild the basic stampede in NetLogo, separately from our Python code, to see whether the same thing happens.
 
-**Fix the weak point.** CarbonMesh still allows a few large swings. A charge helps. Next we will test a limit on how fast load may change, set by the grid operator.
+**If the project advances,** the first job is to put it in front of its users. No grid planner or data center operator has tried the tool yet, and we want to know whether they trust the maps and which assumption they would change first.
 
-**Make the model more realistic.** We plan to add power limits inside regions, use measured data center flexibility where it has been published, and replace average carbon with an estimate of the emissions a shift actually avoids.
-
-**Repeat it independently.** We would like to rebuild the core stampede in NetLogo, separately from our Python code, and see whether the same behavior appears.
+**To make it deployable,** the model needs power limits inside each region, measured data on how flexible real data centers are, and an estimate of the emissions a shift actually avoids in place of average carbon. A trial would then run beside a real scheduler, giving advice only, with a grid operator and at least two companies watching the results.
 
 <!-- page -->
 # References and acknowledgements

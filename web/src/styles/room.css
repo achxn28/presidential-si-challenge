@@ -15,10 +15,11 @@
 .land { transition: fill 0.25s linear; cursor: pointer; }
 .borders { fill: none; stroke: #fff; stroke-width: 0.8; opacity: 0.8; pointer-events: none; }
 .region-edge { fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
-.region-chosen { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
+.land:hover { opacity: 0.8; }
 .places { font-family: var(--narrow); font-weight: 600; }
 .places text { paint-order: stroke; stroke-linejoin: round; }
 .places .load { font-weight: 500; }
+.places .chosen { text-decoration: underline; text-decoration-thickness: 0.1em; text-underline-offset: 0.12em; }
 
 .key { display: flex; flex-wrap: wrap; gap: 4px 28px; padding: 4px 0 8px; font-size: 14.5px; line-height: 1.4; color: var(--quiet); }
 .key p { display: flex; align-items: center; gap: 8px; }
