@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { ControlRoom, type Settings } from "./ControlRoom";
 import { Findings } from "./Findings";
 import { OperatorView } from "./Operator";
@@ -37,6 +37,22 @@ function writeAddress(view: View, settings: Settings) {
   const hour = new URLSearchParams(location.hash.split("?")[1]).get("hour");
   if (hour !== null) query.set("hour", hour);
   history.replaceState(null, "", `#${view}${query.size ? `?${query}` : ""}`);
+}
+
+/** A failure in one view shows a message instead of a blank page. */
+class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main>
+        <p className="problem" role="alert">
+          This view hit an error. Reload the page, or open another view from the bar above.
+        </p>
+      </main>
+    );
+  }
 }
 
 export function App() {
@@ -82,7 +98,7 @@ export function App() {
         </main>
       )}
       {meta.value && source.value && (
-        <>
+        <Guard key={view}>
           {view === "room" && (
             <ControlRoom
               meta={meta.value}
@@ -93,7 +109,7 @@ export function App() {
           )}
           {view === "findings" && <Findings meta={meta.value} />}
           {view === "operator" && <OperatorView meta={meta.value} scenario={settings.scenario} />}
-        </>
+        </Guard>
       )}
       <footer>
         <p>

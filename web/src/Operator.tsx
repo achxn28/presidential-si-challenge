@@ -9,7 +9,7 @@ const PACE = ["slowly", "steadily", "at once"];
 interface Quitting {
   learned: { bill_change_percent: Record<string, number[]> };
 }
-const SIZE = ["Large company", "Medium company", "Small company"];
+const SIZE = ["Large", "Medium", "Small"];
 
 export function OperatorView({ meta, scenario }: { meta: Meta; scenario: ScenarioKey }) {
   const [who, setWho] = useState(0);

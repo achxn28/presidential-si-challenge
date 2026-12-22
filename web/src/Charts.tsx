@@ -178,7 +178,7 @@ export function Bars(props: {
         {title} <span>{unit}</span>
       </figcaption>
       {rows.map((r) => (
-        <div key={r.key} className="bar">
+        <div key={r.key} className="bar-row">
           <span className="bar-name">{r.name}</span>
           <span className="bar-track">
             <i style={{ width: `${(100 * r.value.mean) / most}%`, background: r.color }} />

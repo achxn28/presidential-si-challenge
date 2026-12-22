@@ -72,7 +72,7 @@ def bars() -> str:
 def lines(name, rules, metric, title, x_title, x_label, x0=0, ticks=4) -> list[str]:
     data = results(name)
     levels = data["levels"]
-    series = {r: [data["cases"][f"{r}|{x}"][metric] for x in levels] for r in rules}
+    series = {r: [data["cases"][f"{r}|{x:g}"][metric] for x in levels] for r in rules}
     top = max(v["high"] for s in series.values() for v in s)
     step = next(s for s in (0.5, 1, 2, 5, 10, 20, 25, 50, 100) if top / s <= ticks + 1)
     left, right, upper, lower = x0 + 30, x0 + 190, 34, 206

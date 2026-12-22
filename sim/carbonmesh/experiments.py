@@ -150,18 +150,25 @@ def train_missing(pool, cases: dict, fleets) -> None:
 # -- the experiments -----------------------------------------------------------------------
 
 
-def tune(pool) -> None:
-    """Pick the best single setting on year one, for the 'best fixed rule' competitor."""
-    grid = load()
-    spans = [(a, 336) for a, _ in learn.training_blocks(grid, every=5)][::2]
+def best_fixed(pool, **fleet_options) -> tuple[dict, dict]:
+    """The cheapest single setting on year one, and the bills of all twelve."""
+    spans = [(a, 336) for a, _ in learn.training_blocks(load(), every=5)][::2]
     cases = {
-        f"{s},{p}": {"rule": "fixed", "rule_options": {"sharpness": float(s), "pace": float(p)}}
+        f"{s},{p}": {"rule": "fixed", "fleet_options": fleet_options,
+                     "rule_options": {"sharpness": float(s), "pace": float(p)}}
         for s in learn.SHARPNESS for p in learn.PACE
     }
     table = summary(run_all(pool, cases, spans, FEWER))
     best = min(table, key=lambda k: table[k]["bill_per_mwh"]["mean"])
     s, p = map(float, best.split(","))
-    write("tuning", {"best": {"sharpness": s, "pace": p}, "settings": table})
+    return {"sharpness": s, "pace": p}, table
+
+
+def tune(pool) -> None:
+    """Pick the best single setting on year one, for the 'best fixed rule' competitor."""
+    best, table = best_fixed(pool)
+    s, p = best["sharpness"], best["pace"]
+    write("tuning", {"best": best, "settings": table})
     if (s, p) != (FIXED.sharpness, FIXED.pace):
         print(f"NOTE: policies.FIXED should be sharpness={s}, pace={p}")
 
@@ -193,7 +200,7 @@ def adoption(pool) -> None:
     """E2: what happens as more operators follow the same rule."""
     base(pool)
     levels = (0.0, 0.1, 0.25, 0.5, 0.75, 1.0)
-    cases = {f"{r}|{a}": {"rule": r, "options": {"adoption": a}}
+    cases = {f"{r}|{a:g}": {"rule": r, "options": {"adoption": a}}
              for r in ("greenest", "calmest", "learned") for a in levels}
     write("adoption", {"levels": levels, "cases": summary(run_all(pool, cases, SEASONS, FLEETS))})
 
@@ -209,6 +216,17 @@ def growth(pool) -> None:
         for r in ("none", "greenest", "calmest", "fixed", "learned") for g in GROWTH
     }
     write("growth", {"levels": GROWTH, "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
+
+
+def retune(pool) -> None:
+    """E3b: a fair fight as AI grows. The fixed rule is tuned again at each level."""
+    settings, cases = {}, {}
+    for g in (60, 90):
+        settings[g], _ = best_fixed(pool, ai_gw=float(g))
+        cases[f"fixed|{g}"] = {"rule": "fixed", "fleet_options": {"ai_gw": float(g)},
+                               "rule_options": settings[g]}
+    write("retune", {"settings": settings,
+                     "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
 
 
 def parts(pool) -> None:
@@ -295,7 +313,7 @@ def quitting(pool) -> None:
 
 
 EXPERIMENTS = {f.__name__: f for f in
-               (tune, base, compare, adoption, growth, parts, assumptions, charge, quitting)}
+               (tune, base, compare, adoption, growth, retune, parts, assumptions, charge, quitting)}
 
 
 def main() -> None:

@@ -138,8 +138,8 @@ input[type="range"] { accent-color: var(--ink); width: 100%; height: 26px; curso
 .small-multiples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 44px; }
 .bars figcaption { font: 600 20px/1.2 var(--narrow); margin-bottom: 8px; }
 .bars figcaption span { font: 400 15px "Barlow", sans-serif; color: var(--quiet); }
-.bar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 16px; line-height: 1.75; }
-.bar b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.bar-row { display: grid; grid-template-columns: 136px minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 16px; line-height: 1.75; }
+.bar-row b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .bar-track { position: relative; height: 15px; }
 .bar-track i { position: absolute; inset: 0 auto 0 0; }
 .bar-track u { position: absolute; top: 6.5px; height: 2px; min-width: 2px; background: var(--ink); }

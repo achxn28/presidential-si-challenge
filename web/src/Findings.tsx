@@ -36,8 +36,8 @@ export function Findings({ meta }: { meta: Meta }) {
       <header className="intro">
         <h1>What a year of real grid data says about 24 rivals who cannot talk.</h1>
         <p>
-          Every company was tuned or trained on July 2024 to June 2025. Every number here comes from
-          the following year, which none of them had seen. Averages are over simulated sets of 24
+          Habits were tuned or learned on July 2024 to June 2025. Every number here comes from the
+          following year, which played no part in training. Averages are over simulated sets of 24
           companies, with 95% intervals.
         </p>
       </header>
