@@ -365,11 +365,45 @@ Policies are compared on the *same* fleets and hours, with 95% bootstrap interva
 Tables are written by `docs/results.py` from `results/*.json`. Values are means with 95% intervals over company sets. Bills are dollars per MWh of flexible work.
 
 <!-- results:compare -->
+**E1. Full held-out year, 30 GW, 8 fleets**
+
+| Policy | Strain, GWh | Added peak, GW | Typical swing | Worst swing | CO₂, kg/MWh | Bill |
+|---|---|---|---|---|---|---|
+| No shifting | 9559 (9559 to 9559) | 17.63 (17.63 to 17.63) | 0.60 (0.60 to 0.60) | 0.24 (0.24 to 0.24) | 316.0 (316.0 to 316.0) | 53.87 (53.87 to 53.87) |
+| Greenest grid | 10951 (10797 to 11090) | 17.57 (17.41 to 17.75) | 4.77 (4.71 to 4.83) | 8.44 (8.42 to 8.46) | 287.9 (286.5 to 289.6) | 75.89 (75.18 to 76.54) |
+| Least-strained grid | 5349 (5331 to 5367) | 5.51 (5.46 to 5.58) | 3.42 (3.40 to 3.45) | 7.70 (7.66 to 7.76) | 299.9 (299.2 to 300.7) | 46.73 (46.39 to 47.05) |
+| Best fixed rule | 5177 (5169 to 5187) | 5.34 (5.29 to 5.40) | 1.77 (1.72 to 1.82) | 3.43 (3.40 to 3.45) | 309.7 (309.5 to 310.0) | 41.99 (41.92 to 42.05) |
+| CarbonMesh | 5166 (5156 to 5178) | 5.42 (5.40 to 5.45) | 1.55 (1.51 to 1.58) | 5.81 (5.60 to 6.03) | 310.3 (310.0 to 310.7) | 41.42 (41.37 to 41.47) |
+| CarbonMesh + ramp limit | 5198 (5192 to 5205) | 5.49 (5.47 to 5.52) | 1.46 (1.42 to 1.50) | 1.97 (1.92 to 2.00) | 311.4 (310.9 to 311.8) | 42.09 (41.99 to 42.20) |
+| Shared plans | 5170 (5161 to 5181) | 5.35 (5.32 to 5.38) | 1.38 (1.36 to 1.41) | 2.97 (2.95 to 2.98) | 308.8 (308.6 to 309.1) | 41.32 (41.26 to 41.38) |
 <!-- end -->
 
-NOTE:compare
+On strain, peaks and carbon, the fixed rule, both versions of CarbonMesh and shared plans are within a few percent of one another. They differ in swings and in cost. CarbonMesh alone is 1.3% cheaper than the best fixed rule and has the larger worst swing. With the ramp limit it costs about the same as the fixed rule (0.2% more) and has the smallest worst swing of any strategy that shifts work.
 
 <!-- results:growth -->
+**E3. Growth, 12 held-out weeks, 4 fleets: added peak in GW, then bill**
+
+| New AI | No shifting | Least-strained grid | Best fixed rule | Fixed rule, retuned at each level | CarbonMesh | CarbonMesh + ramp limit | Shared plans |
+|---|---|---|---|---|---|---|---|
+| 15 GW | 4.2, $55.8 | 1.4, $45.5 | 1.4, $42.2 | 1.4, $42.1 | 1.4, $42.4 | 1.4, $43.9 | 1.4, $42.0 |
+| 30 GW | 16.6, $66.9 | 4.4, $51.7 | 4.3, $45.6 | 4.3, $45.6 | 4.3, $45.0 | 4.4, $45.8 | 4.2, $44.8 |
+| 45 GW | 31.8, $83.8 | 14.1, $60.9 | 10.9, $52.4 | 10.8, $51.7 | 11.7, $50.2 | 10.7, $50.7 | 9.7, $50.0 |
+| 60 GW | 47.0, $108.2 | 28.3, $74.3 | 21.5, $64.3 | 19.7, $60.9 | 22.8, $59.5 | 20.4, $58.7 | 19.7, $58.7 |
+| 75 GW | 62.3, $141.2 | 46.1, $98.8 | 37.0, $84.0 | 32.1, $74.7 | 32.7, $73.6 | 30.0, $71.7 | 33.7, $72.9 |
+| 90 GW | 77.8, $183.6 | 65.3, $132.7 | 54.3, $112.6 | 38.6, $94.2 | 44.6, $93.8 | 40.8, $90.4 | 46.7, $94.2 |
+
+**Room for AI: the load that causes as much trouble as 30 GW with no shifting, GW**
+
+| Policy | Same strain | Same added peak |
+|---|---|---|
+| No shifting | 30.0 (30.0 to 30.0) | 30.0 (30.0 to 30.0) |
+| Greenest grid | 28.2 (27.9 to 28.7) | 29.2 (29.0 to 29.4) |
+| Least-strained grid | 46.5 (46.4 to 46.7) | 47.6 (46.7 to 48.6) |
+| Best fixed rule | 48.4 (48.3 to 48.4) | 53.1 (51.9 to 54.0) |
+| Fixed rule, retuned at each level | 48.7 (48.6 to 48.7) | 54.7 (54.4 to 55.0) |
+| CarbonMesh | 49.2 (48.8 to 49.3) | 51.7 (50.0 to 52.8) |
+| CarbonMesh + ramp limit | 48.8 (48.7 to 48.9) | 54.1 (52.9 to 54.9) |
+| Shared plans | 49.0 (49.0 to 49.0) | 55.3 (54.6 to 56.0) |
 <!-- end -->
 
 CarbonMesh has a lower bill than the retuned fixed rule from 30 GW up, but from 45 GW up it adds a larger peak. The ramp limit costs about 2% more at 30 GW and saves money from 60 GW up, when companies moving at full pace start to hurt each other.
@@ -377,16 +411,47 @@ CarbonMesh has a lower bill than the retuned fixed rule from 30 GW up, but from 
 "Room for AI" uses straight-line interpolation between the tested levels. The strain measure barely separates the good policies (48.4 to 49.2 GW). The peak measure separates them more, and there CarbonMesh alone comes behind both fixed rules.
 
 <!-- results:keeping_up -->
+**E3b. AI load grows from 30 to 90 GW during the held-out year, 4 fleets: bill**
+
+| Policy | Whole year | Month at 31 GW | Month at 53 GW | Month at 83 GW |
+|---|---|---|---|---|
+| CarbonMesh | 50.4 (50.4 to 50.5) | 52.0 | 45.8 | 55.4 |
+| CarbonMesh + ramp limit | 50.2 (50.1 to 50.4) | 52.2 | 45.1 | 55.4 |
+| CarbonMesh, all learning off | 58.7 (58.3 to 59.2) | 52.0 | 48.8 | 75.5 |
+| Shared plans | 49.0 (49.0 to 49.1) | 51.5 | 43.8 | 54.8 |
+| No shifting | 83.3 (83.3 to 83.3) | 104.6 | 60.1 | 123.3 |
+| Greenest grid | 193.3 (191.8 to 195.1) | 126.1 | 152.3 | 314.9 |
+| Least-strained grid | 64.6 (64.5 to 64.8) | 59.7 | 57.1 | 75.8 |
+| Best fixed rule | 55.1 (55.0 to 55.3) | 51.6 | 49.3 | 64.2 |
+| Best of 12 fixed settings, chosen afterwards (1.5,0.08) | 51.8 (51.6 to 51.9) | 58.6 | 45.6 | 58.7 |
 <!-- end -->
 
 This is the strongest case for learning. The start-of-year fixed rule falls behind as load grows, and so do the same trained companies once their learning is frozen. The best fixed setting chosen with hindsight still costs more over the year than companies that kept learning. The frozen companies show that the benefit comes from continuing to learn, since their starting tables are identical. The ramp limit makes almost no difference to the bill here, but it cuts the worst swing from 13.9 to 8.2 GW.
 
 <!-- results:forecast -->
+**E4. Average forecast miss per grid over the next 24 hours, GW**
+
+| Forecast | 30 GW of AI | 90 GW of AI |
+|---|---|---|
+| Public forecast | 1.94 (1.92 to 1.95) | 3.01 (2.98 to 3.06) |
+| Plus the usual surprise | 1.02 (1.02 to 1.02) | 1.53 (1.51 to 1.57) |
+| Crowd forecast | 0.92 (0.92 to 0.93) | 1.40 (1.37 to 1.44) |
 <!-- end -->
 
 Most of the gain comes from remembering the usual surprise for each region and hour. Regression on public inputs removes a further 9% of the miss. The surprise includes ordinary forecast error by the grid operator as well as rivals, so not all of this is crowd prediction.
 
 <!-- results:parts -->
+**E5. Removing parts, 12 held-out weeks, 4 fleets: bill**
+
+| Version | 30 GW | 90 GW |
+|---|---|---|
+| Full CarbonMesh | 45.05 (44.92 to 45.17) | 93.77 (92.54 to 95.48) |
+| Usual surprise only, no prediction | 45.58 (45.47 to 45.77) | 98.32 (97.42 to 99.18) |
+| Public forecast only | 47.11 (46.76 to 47.40) | 107.01 (105.18 to 109.81) |
+| Cannot see the crowd feature | 45.18 (45.08 to 45.30) | not run |
+| Cannot see the gain feature | 45.00 (44.88 to 45.15) | not run |
+| Cannot see time of day | 45.08 (45.01 to 45.15) | not run |
+| Crowd forecast, one tuned rule for everybody | 44.73 (44.67 to 44.81) | 87.25 (86.92 to 87.48) |
 <!-- end -->
 
 The crowd forecast is the part that matters. Without it the bill rises 5% at 30 GW and 14% at 90 GW. The three state features make almost no difference at 30 GW, so a simpler learner would do as well there.
@@ -394,21 +459,56 @@ The crowd forecast is the part that matters. Without it the bill rises 5% at 30 
 The last row keeps the forecast and replaces private learning with one setting for everybody, tuned on year one. It is cheaper at both levels, by 0.7% and 7%, with a far smaller worst swing. That is the price of leaving each company to look after itself: at 90 GW each one moves faster than is good for the group. A ramp limit recovers about half of the gap (90.4).
 
 <!-- results:assumptions -->
+**E6. Different assumptions: bill**
+
+| World | No shifting | Greenest grid | Least-strained grid | Best fixed rule | CarbonMesh |
+|---|---|---|---|---|---|
+| default | 66.87 | 90.06 | 51.71 | 45.62 | 45.05 |
+| gentle scarcity | 51.79 | 68.41 | 46.93 | 42.40 | 42.20 |
+| harsh scarcity | 97.01 | 133.36 | 60.89 | 51.82 | 50.48 |
+| less flexible | 66.87 | 88.66 | 50.15 | 44.71 | 44.56 |
+| more flexible | 66.87 | 91.36 | 53.09 | 46.29 | 45.82 |
 <!-- end -->
 
 The order of the policies is the same in all five worlds. CarbonMesh costs 0.3% to 2.6% less than the best fixed rule each time, and the margin grows with the penalty for crowding. The companies retrained in each world, while the fixed rule kept the setting tuned in the default one. The fixed rule keeps the smaller worst swing in every world. Chasing the greenest grid costs more than not shifting in all five.
 
 <!-- results:limit -->
+**E7. Ramp limit, companies retrained at each level**
+
+| New AI | Limit per hour | Typical swing | Worst swing | Strain, GWh | Bill |
+|---|---|---|---|---|---|
+| 30 GW | none | 2.06 (1.98 to 2.12) | 5.98 (5.60 to 6.32) | 2761 (2757 to 2765) | 45.05 (44.92 to 45.17) |
+| 30 GW | 12% | 1.72 (1.69 to 1.74) | 2.00 (1.93 to 2.04) | 2775 (2771 to 2780) | 45.77 (45.62 to 45.93) |
+| 30 GW | 8% | 1.50 (1.47 to 1.52) | 1.58 (1.56 to 1.59) | 2885 (2874 to 2893) | 47.21 (46.96 to 47.42) |
+| 30 GW | 5% | 1.11 (1.09 to 1.13) | 1.24 (1.22 to 1.26) | 3167 (3148 to 3187) | 50.26 (50.20 to 50.33) |
+| 90 GW | none | 7.52 (7.17 to 8.01) | 13.50 (11.74 to 15.16) | 13060 (12924 to 13195) | 93.77 (92.54 to 95.48) |
+| 90 GW | 12% | 5.86 (5.70 to 6.01) | 6.36 (5.96 to 6.64) | 13170 (13118 to 13221) | 90.45 (89.92 to 90.98) |
+| 90 GW | 8% | 5.21 (5.12 to 5.31) | 5.29 (5.08 to 5.52) | 13613 (13552 to 13673) | 91.41 (90.89 to 91.98) |
+| 90 GW | 5% | 4.15 (4.06 to 4.24) | 4.86 (4.28 to 5.79) | 14452 (14395 to 14556) | 93.84 (93.26 to 94.66) |
 <!-- end -->
 
 A limit of 12% of capacity per hour was the cheapest on year one at 90 GW, and it is what the tool calls "CarbonMesh + limit". It cuts the worst swing by two thirds at 30 GW and by half at 90 GW. At 30 GW the companies pay 1.6% more for that, and at 90 GW they pay 3.5% less. Tighter limits calm swings further, but they leave too little room to avoid bad hours, so strain rises.
 
 <!-- results:quitting -->
+**E8. Breaking away: best saving for one company, 10 companies**
+
+| Everyone else uses | Average saving |
+|---|---|
+| A gentle rule (sharpness 1.5, pace 8%) | 6.5 (5.7 to 7.2)% |
+| What they learned | 0.6 (0.4 to 0.9)% |
 <!-- end -->
 
-NOTE:quitting
+A gentle rule that everybody follows is unstable, because a company that breaks it saves 6.5% on average. Once companies have learned for themselves, the best switch to any other single setting saves 0.6%. Ten companies in two fleets were tested, with rivals held fixed, so this shows little reason to leave and is not a proof of equilibrium.
 
 <!-- results:planning -->
+**E9. The job planner, judged by what really happened: dollars per MWh**
+
+| Job | Times planned | Run now at home | Greenest hours | CarbonMesh | Cheaper than running now | Dearer than running now |
+|---|---|---|---|---|---|---|
+| All jobs | 6048 | 56.5 | 59.0 | 37.9 | 44% | 5% |
+| Train a model | 2016 | 67.1 | 76.0 | 39.0 | 41% | 3% |
+| Nightly batch | 2016 | 44.3 | 41.0 | 37.7 | 18% | 1% |
+| Urgent job | 2016 | 58.1 | 59.9 | 37.2 | 72% | 11% |
 <!-- end -->
 
 The planner pays off in expensive hours. When nothing is to be gained it says to run the job at once, which is why "cheaper" and "dearer" do not add up to 100%. Before that check existed, 54% of its plans came out slightly dearer than running at once. We found the problem in this test, then designed the check using training-year weeks and reran the test once. Costs are judged with rivals' schedules held as they happened, so a planned job does not change what others do.

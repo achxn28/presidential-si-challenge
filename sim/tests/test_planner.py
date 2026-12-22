@@ -4,6 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+
 from carbonmesh import learn
 from carbonmesh.fleet import make_fleet
 from carbonmesh.grid import load

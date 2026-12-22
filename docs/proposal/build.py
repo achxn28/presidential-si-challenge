@@ -79,7 +79,7 @@ def lines(series, title, x_title, x_label, x0=0, ticks=4, mark=None) -> list[str
     levels = list(next(iter(series.values())))
     top = max([v for s in series.values() for v in s.values()] + ([mark[0]] if mark else []))
     step = next(s for s in (0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200) if top / s <= ticks + 1)
-    left, right, upper, lower = x0 + 32, x0 + 190, 32, 180
+    left, right, upper, lower = x0 + 32, x0 + 190, 30, 148
 
     def sx(v):
         return left + (right - left) * (v - levels[0]) / (levels[-1] - levels[0])
@@ -131,18 +131,20 @@ def scale() -> str:
                      "Typical swing, GW per hour", "Companies that shift", lambda v: f"{v:.0%}")
     strain = sweep("growth", ["none", "calmest", "learned"], "strain_gwh", 0.001)
     growth = lines(strain, "Grid strain, TWh in 12 weeks", "New AI load, GW",
-                   lambda v: f"{v:g}", x0=324, mark=(strain["none"][30], "30 GW, unshifted"))
-    return svg(634, 224, adoption + growth)
+                   lambda v: f"{v:g}", x0=324, mark=(strain["none"][30], "30 GW level"))
+    return svg(634, 190, adoption + growth)
 
 
 def change() -> str:
     miss = {k: dict(enumerate(v["90"]["by_lead"]))
             for k, v in results("forecast")["methods"].items()}
     data = results("keeping_up")
-    cost = {k: dict(zip(data["gw"], data["monthly"][k], strict=True))
+    # The distance from shared plans takes out the seasons, which move every line the same way.
+    cost = {k: {g: v - best for g, v, best in
+                zip(data["gw"], data["monthly"][k], data["monthly"]["shared"], strict=True)}
             for k in ("fixed", "asleep", "learned")}
-    return svg(634, 224, lines(miss, "Forecast miss per grid, GW", "Hours ahead", str)
-               + lines(cost, "Cost as AI grows, $ per MWh", "New AI load, GW",
+    return svg(634, 190, lines(miss, "Forecast miss per grid, GW", "Hours ahead", str)
+               + lines(cost, "Extra cost as AI grows, $ per MWh", "New AI load, GW",
                        lambda v: f"{v:.0f}", x0=324))
 
 

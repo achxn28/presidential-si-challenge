@@ -2,9 +2,10 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+
 from carbonmesh import payload
 from carbonmesh.api import app
-from fastapi.testclient import TestClient
 
 client = TestClient(app)
 trained = pytest.mark.skipif(not payload.ready(), reason="companies not trained")

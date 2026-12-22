@@ -263,7 +263,7 @@ function Body({ meta, compare, adoption, keeping, forecast, parts, quitting }: {
             same gentle setting with the crowd forecast costs $
             {parts.cases["one_rule|90"].bill_per_mwh.mean.toFixed(1)} per MWh, against $
             {parts.cases["full|90"].bill_per_mwh.mean.toFixed(1)} when each learns for itself. Somebody
-            would have to enforce it, because each company gains by breaking it.
+            would have to enforce it, since every company we tested gained by breaking a gentle rule.
           </p>
           <p>
             <b>The companies are invented.</b> Their sizes, sites and flexibility are our assumptions.
