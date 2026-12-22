@@ -48,6 +48,7 @@ Results are from July 2025 to June 2026, a year the companies never trained on, 
 - Chasing the greenest grid strains the grid more than doing nothing.
 - CarbonMesh comes within 2% of the cost of a version where companies share all their plans.
 - It ties the best fixed rule on cost and has a larger worst swing. It gets there with no central tuner.
+- At 90 GW of new AI, a fixed rule retuned for that level beats it. Coordination is worth more as AI grows.
 
 Limits are listed in [the design document](docs/DESIGN.md#14-known-limits). This is a simulation with invented companies, not a forecast or a controller.
 

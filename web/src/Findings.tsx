@@ -26,10 +26,11 @@ export function Findings({ meta }: { meta: Meta }) {
   const adoption = useLoaded(() => loadResult<Sweep>("adoption"), "adoption");
   const growth = useLoaded(() => loadResult<Sweep>("growth"), "growth");
   const charge = useLoaded(() => loadResult<Sweep>("charge"), "charge");
+  const retune = useLoaded(() => loadResult<{ cases: Summary }>("retune"), "retune");
   const quitting = useLoaded(() => loadResult<Quitting>("quitting"), "quitting");
-  const all = [compare, adoption, growth, charge, quitting];
+  const all = [compare, adoption, growth, retune, charge, quitting];
   const error = all.find((x) => x.error)?.error;
-  const ready = compare.value && adoption.value && growth.value && charge.value && quitting.value;
+  const ready = all.every((x) => x.value);
 
   return (
     <main>
@@ -49,6 +50,7 @@ export function Findings({ meta }: { meta: Meta }) {
           compare={compare.value!}
           adoption={adoption.value!}
           growth={growth.value!}
+          retune={retune.value!}
           charge={charge.value!}
           quitting={quitting.value!}
         />
@@ -66,10 +68,11 @@ function Body(props: {
   compare: Compare;
   adoption: Sweep;
   growth: Sweep;
+  retune: { cases: Summary };
   charge: Sweep;
   quitting: Quitting;
 }) {
-  const { meta, compare, adoption, growth, charge, quitting } = props;
+  const { meta, compare, adoption, growth, retune, charge, quitting } = props;
   const p = compare.policies;
   const name = (key: RuleKey) => meta.rules.find((r) => r.key === key)!.name;
   const lines = (sweep: Sweep, rules: RuleKey[], metric: MetricKey): Series[] =>
@@ -92,6 +95,7 @@ function Body(props: {
   const at = (sweep: Sweep, rule: RuleKey, level: number, metric: MetricKey) =>
     sweep.cases[`${rule}|${level}`][metric].mean;
   const top = growth.levels.at(-1)!;
+  const tuned = retune.cases[`fixed|${top}`];
 
   return (
     <>
@@ -160,7 +164,9 @@ function Body(props: {
             least-strained grid.
           </p>
           <p>
-            No habit makes the problem vanish. At this scale the country still needs new supply.
+            Private learning has a limit. A fixed rule retuned for {top} GW by a central planner does
+            better still, at {tuned.added_peak_gw.mean.toFixed(0)} GW. Coordination is worth more as
+            AI grows, and either way the country still needs new supply.
           </p>
         </Words>
         <LineChart
@@ -215,7 +221,7 @@ function Body(props: {
             {p.fixed.bill_per_mwh.mean.toFixed(2)} against ${p.learned.bill_per_mwh.mean.toFixed(2)}{" "}
             per MWh) and has a smaller worst swing ({p.fixed.worst_swing_gw.mean.toFixed(1)} against{" "}
             {p.learned.worst_swing_gw.mean.toFixed(1)} GW per hour). CarbonMesh gets there with no
-            tuner and no agreement.
+            tuner and no agreement. At {top} GW, retuning puts the fixed rule ahead.
           </p>
           <p>
             <b>Most companies learned one habit, not many.</b> Each could choose differently in 36

@@ -319,7 +319,7 @@ Average carbon intensity is an accounting measure. It does not say how many emis
 |---|---|---|---|
 | E1 | `compare` | Which policy is best over a full unseen year? | six policies × 8 fleets |
 | E2 | `adoption` | What happens as more operators use the same rule? | adoption 0 to 100% |
-| E3 | `growth` | Does it get worse as AI grows? | 15 to 90 GW |
+| E3 | `growth`, `retune` | Does it get worse as AI grows? Does learning beat a rule retuned for each level? | 15 to 90 GW |
 | E4 | `parts` | Which parts of CarbonMesh matter? | remove crowd memory or one state feature |
 | E5 | `assumptions` | Do conclusions survive our assumptions? | scarcity curve, flexible share |
 | E6 | `charge` | Can a grid operator calm the learners? | swing charge 0 to $100 per MW |
@@ -329,7 +329,72 @@ Run with `python -m carbonmesh.experiments <command>`. `tune` picks the best fix
 
 Policies are compared on the *same* fleets and hours, with 95% bootstrap intervals over fleets. E1 covers the whole held-out year. The others use twelve held-out weeks, four each from summer, winter and spring. The 30 GW default comes from Berkeley Lab: the midpoint of 325 to 580 TWh in 2028, minus 176 TWh in 2023 [8], is 276 TWh a year, or about 31 GW of continuous new load.
 
-<!-- RESULTS -->
+### 9.1 Results
+
+Generated from `results/*.json`. Values are means with 95% intervals over company sets. Bills are dollars per MWh of flexible work.
+
+**E1. Full held-out year, 30 GW, 8 fleets**
+
+| Policy | Strain, GWh | Added peak, GW | Typical swing | Worst swing | CO₂, kg/MWh | Bill |
+|---|---|---|---|---|---|---|
+| No shifting | 9559 (9559 to 9559) | 17.63 (17.63 to 17.63) | 0.60 (0.60 to 0.60) | 0.24 (0.24 to 0.24) | 316.0 (316.0 to 316.0) | 53.87 (53.87 to 53.87) |
+| Greenest grid | 10951 (10797 to 11090) | 17.57 (17.41 to 17.75) | 4.77 (4.71 to 4.83) | 8.44 (8.42 to 8.46) | 287.9 (286.5 to 289.6) | 75.89 (75.18 to 76.54) |
+| Least-strained grid | 5349 (5331 to 5367) | 5.51 (5.46 to 5.58) | 3.42 (3.40 to 3.45) | 7.70 (7.66 to 7.76) | 299.9 (299.2 to 300.7) | 46.73 (46.39 to 47.05) |
+| Best fixed rule | 5177 (5169 to 5187) | 5.34 (5.29 to 5.40) | 1.77 (1.72 to 1.82) | 3.43 (3.40 to 3.45) | 309.7 (309.5 to 310.0) | 41.99 (41.92 to 42.05) |
+| CarbonMesh | 5174 (5167 to 5183) | 5.34 (5.32 to 5.36) | 1.62 (1.57 to 1.67) | 5.33 (5.22 to 5.46) | 310.2 (309.9 to 310.6) | 42.03 (41.94 to 42.12) |
+| Shared plans | 5170 (5161 to 5181) | 5.35 (5.32 to 5.38) | 1.38 (1.36 to 1.41) | 2.97 (2.95 to 2.98) | 308.8 (308.6 to 309.1) | 41.32 (41.26 to 41.38) |
+
+Without any new AI load, the same year has 1,923 GWh of strain and no added peak.
+
+**What the companies learned.** 77% of all learned cells hold one action: sharpness 5, full pace. The learners found *how hard* to follow the forecast. They did not find useful differences between situations.
+
+**E3. Growth, 12 held-out weeks, 4 fleets: added peak in GW, then bill**
+
+| New AI | No shifting | Least-strained | Fixed rule tuned at 30 GW | Fixed rule retuned | CarbonMesh |
+|---|---|---|---|---|---|
+| 15 GW | 4.2, $55.8 | 1.4, $45.5 | 1.4, $42.2 |  | 1.4, $42.8 |
+| 30 GW | 16.6, $66.9 | 4.4, $51.7 | 4.3, $45.6 |  | 4.3, $45.7 |
+| 45 GW | 31.8, $83.8 | 14.1, $60.9 | 10.9, $52.4 |  | 10.9, $51.3 |
+| 60 GW | 47.0, $108.2 | 28.3, $74.3 | 21.5, $64.3 | 19.7, $60.9 | 21.9, $61.1 |
+| 75 GW | 62.3, $141.2 | 46.1, $98.8 | 37.0, $84.0 |  | 34.6, $76.0 |
+| 90 GW | 77.8, $183.6 | 65.3, $132.7 | 54.3, $112.6 | 38.6, $94.2 | 47.6, $98.0 |
+
+The fixed rule tuned at 30 GW goes stale: at 90 GW it costs 15% more than CarbonMesh, whose companies retrain. That comparison flatters learning, so we also retuned the fixed rule at 60 and 90 GW on year one. The retuned rule ties CarbonMesh on cost at 60 GW and beats it at 90 GW, with a 4% lower bill and 9 GW less added peak. Private learning is good enough at 30 GW. The value of coordination grows with scale.
+
+**E4. Removing parts, 12 held-out weeks, 4 fleets**
+
+| Version | Bill | Typical swing |
+|---|---|---|
+| Full CarbonMesh | 45.67 (45.50 to 45.86) | 1.98 (1.93 to 2.04) |
+| No crowd memory | 46.80 (46.57 to 46.97) | 2.24 (2.15 to 2.31) |
+| Cannot see the crowd feature | 45.75 (45.63 to 45.88) | 2.08 (2.00 to 2.16) |
+| Cannot see the gain feature | 45.69 (45.57 to 45.85) | 2.10 (2.04 to 2.16) |
+| Cannot see time of day | 45.55 (45.51 to 45.60) | 1.93 (1.90 to 1.97) |
+
+Crowd memory helps a little. The situation features do not.
+
+**E5. Different assumptions: bill**
+
+| World | No shifting | Greenest | Least-strained | Fixed rule | CarbonMesh |
+|---|---|---|---|---|---|
+| default | 66.87 | 90.06 | 51.71 | 45.62 | 45.67 |
+| gentle scarcity | 51.79 | 68.41 | 46.93 | 42.40 | 42.67 |
+| harsh scarcity | 97.01 | 133.36 | 60.89 | 51.82 | 51.69 |
+| less flexible | 66.87 | 88.66 | 50.15 | 44.71 | 44.98 |
+| more flexible | 66.87 | 91.36 | 53.09 | 46.29 | 46.45 |
+
+The ranking holds in every world. Chasing the greenest grid always costs more than not shifting. CarbonMesh always beats chasing the least-strained grid and stays within 1% of the fixed rule, which was not retuned for each world.
+
+**E6. Swing charge, learners retrained at each level**
+
+| Charge per MW | Typical swing | Worst swing | Strain, GWh |
+|---|---|---|---|
+| $0 | 2.90 (2.80 to 3.00) | 6.06 (5.56 to 6.87) | 2779 (2771 to 2787) |
+| $10 | 1.98 (1.93 to 2.04) | 5.27 (5.14 to 5.44) | 2755 (2752 to 2759) |
+| $30 | 1.70 (1.65 to 1.73) | 5.10 (4.98 to 5.22) | 2765 (2764 to 2766) |
+| $100 | 1.39 (1.36 to 1.41) | 4.54 (4.40 to 4.76) | 2817 (2811 to 2822) |
+
+**E7. Breaking away.** Five companies in each of two fleets tried every action for twelve weeks while rivals stayed put. Under a shared gentle rule (sharpness 1.5, pace 8%), the best deviation cut a company's bill by 6.5 (5.8 to 7.2)%. Under the learned habits it cut it by 1.0 (0.4 to 1.6)%. So learned habits are close to, but not exactly at, a point where nobody gains by changing.
 
 ## 10. Verification
 
@@ -424,6 +489,7 @@ Runs are deterministic, so identical requests are served from a cache.
 | 10 | Remove the claim that operators learn *when* to hold back | the learned tables are nearly constant (section 9) |
 | 11 | Add E6 and E7 | private bills barely price swings, and a habit is only useful if selfish operators keep it |
 | 12 | Tune the fixed rule by cost on year one, not by hand | the first hand-picked setting was a weaker competitor |
+| 13 | Add `retune` after E3 looked like a win for learning | the fixed rule had been left at its 30 GW setting, which was not a fair test |
 
 ## 14. Known limits
 
