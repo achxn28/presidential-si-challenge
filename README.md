@@ -4,6 +4,8 @@
 
 CarbonMesh is a simulation of 24 competing AI companies on nine real U.S. power grids. Each company has some work that can wait or move, and learns from its own bills how strongly to follow the public forecast. You can replay a real week on two maps side by side and see what each strategy does to the grid.
 
+**Try it at [carbonmesh.vercel.app](https://carbonmesh.vercel.app).**
+
 Built for the 2027 Presidential SI Challenge, High School Trailblazer Track, by Andrew Chin, Tahmid Islam and Alex Wang.
 
 ![Left: everyone chases the greenest grid and the Northwest passes its record demand. Right: CarbonMesh in the same hour.](docs/screenshot.png)
@@ -34,17 +36,17 @@ The interface also works with no backend. It then shows recorded runs, and the t
 
 ## Put it online
 
-The interface can be hosted on [Vercel](https://vercel.com) as a plain website. Judges then open a link and install nothing. Hosted this way it has no backend, so it shows the recorded runs without the two sliders.
+The site at [carbonmesh.vercel.app](https://carbonmesh.vercel.app) is the interface alone, hosted on [Vercel](https://vercel.com). It has no backend, so it shows the recorded runs without the two sliders.
 
-From this folder, on a computer signed in to Vercel (`vercel login`):
+It does not update by itself. After changing the interface, run this from the project folder on the computer that first deployed it:
 
 ```bash
 vercel --cwd web --prod
 ```
 
-The first time, it asks a few questions. Name the project `carbonmesh`, answer no if it offers to connect the Git repository, and keep every other default. Later runs of the same command update the site.
+From another computer, sign in with `vercel login` first and choose the existing `carbonmesh` project when asked.
 
-To have the site update itself whenever `main` changes, the owner of this GitHub repository has to import it at [vercel.com/new](https://vercel.com/new) and set **Root Directory** to `web`. Vercel does not let a collaborator connect someone else's personal repository.
+To have it update whenever `main` changes, the owner of this GitHub repository has to import it at [vercel.com/new](https://vercel.com/new) and set **Root Directory** to `web`. Vercel does not let a collaborator connect someone else's personal repository.
 
 ## What we found
 
