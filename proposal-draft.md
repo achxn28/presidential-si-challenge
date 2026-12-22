@@ -16,7 +16,7 @@ Stuyvesant High School, New York, NY
 
 **Presentation video:** <span class="todo">[password-free link, four minutes at most]</span>
 
-**Code, data and live model:** <span class="todo">[public link, once the repository is public]</span>
+**Code and data:** [github.com/achxn28/presidential-si-challenge](https://github.com/achxn28/presidential-si-challenge)
 
 <!-- page -->
 # Summary
