@@ -1,0 +1,3 @@
+# What the hosted backend needs. For development, install sim/ as the README describes.
+numpy>=2.0,<3
+fastapi>=0.115,<1

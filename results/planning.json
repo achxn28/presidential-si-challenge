@@ -1,0 +1,86 @@
+{
+ "all": {
+  "jobs": 6048,
+  "now": {
+   "cost": 56.51880995766452,
+   "strain_mwh": 185.53606933737717,
+   "learned_cheaper_percent": 43.716931216931215,
+   "learned_dearer_percent": 4.8280423280423275
+  },
+  "greenest": {
+   "cost": 58.96376130429969,
+   "strain_mwh": 242.99491519501356,
+   "learned_cheaper_percent": 82.07671957671958,
+   "learned_dearer_percent": 15.806878306878309
+  },
+  "learned": {
+   "cost": 37.94646207551856,
+   "strain_mwh": 2.369478969570175,
+   "learned_cheaper_percent": 0.0,
+   "learned_dearer_percent": 0.0
+  }
+ },
+ "training": {
+  "jobs": 2016,
+  "now": {
+   "cost": 67.11143449489335,
+   "strain_mwh": 531.8029935143877,
+   "learned_cheaper_percent": 41.17063492063492,
+   "learned_dearer_percent": 2.579365079365079
+  },
+  "greenest": {
+   "cost": 76.01609676034016,
+   "strain_mwh": 711.5789271482744,
+   "learned_cheaper_percent": 78.22420634920636,
+   "learned_dearer_percent": 20.783730158730158
+  },
+  "learned": {
+   "cost": 38.99333251209037,
+   "strain_mwh": 6.9676173290372345,
+   "learned_cheaper_percent": 0.0,
+   "learned_dearer_percent": 0.0
+  }
+ },
+ "nightly": {
+  "jobs": 2016,
+  "now": {
+   "cost": 44.31650422339325,
+   "strain_mwh": 14.682539682538849,
+   "learned_cheaper_percent": 17.807539682539684,
+   "learned_dearer_percent": 0.8432539682539683
+  },
+  "greenest": {
+   "cost": 40.96559290816655,
+   "strain_mwh": 4.36507936507935,
+   "learned_cheaper_percent": 87.54960317460318,
+   "learned_dearer_percent": 12.053571428571429
+  },
+  "learned": {
+   "cost": 37.66964867539682,
+   "strain_mwh": 1.3565533215261402e-05,
+   "learned_cheaper_percent": 0.0,
+   "learned_dearer_percent": 0.0
+  }
+ },
+ "urgent": {
+  "jobs": 2016,
+  "now": {
+   "cost": 58.12849115470699,
+   "strain_mwh": 10.122674815204912,
+   "learned_cheaper_percent": 72.17261904761905,
+   "learned_dearer_percent": 11.061507936507937
+  },
+  "greenest": {
+   "cost": 59.909594244392316,
+   "strain_mwh": 13.040739071687078,
+   "learned_cheaper_percent": 80.45634920634922,
+   "learned_dearer_percent": 14.583333333333334
+  },
+  "learned": {
+   "cost": 37.17640503906851,
+   "strain_mwh": 0.14080601414007485,
+   "learned_cheaper_percent": 0.0,
+   "learned_dearer_percent": 0.0
+  }
+ }
+}

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .crowd import CrowdForecast
 from .engine import Observation, Simulation
 from .fleet import Fleet
 from .grid import TRAIN, Grid
@@ -37,6 +38,7 @@ class Agent:
     explore: float = 0.0
     rng: np.random.Generator | None = None
     ignore: tuple[str, ...] = ()  # features hidden from the agent (ablations)
+    crowd: CrowdForecast | None = None  # what the crowd forecast had learned by the end
 
     def situation(self, seen: Observation) -> np.ndarray:
         def bin_of(name, value):
@@ -104,6 +106,78 @@ class Replay(Agent):
         return self.actions, SHARPNESS[s], PACE[p]
 
 
+class Learner:
+    """Improves every operator's Q-table while the simulation runs.
+
+    Learning from raw bills fails here: weather moves a bill far more than any one decision
+    does. So each operator privately replays every hour twelve ways. Each replay keeps its own
+    queue, sees the same weather, and is billed at the price that would have resulted had only
+    that operator acted differently. This uses the operator's own records plus published
+    demand, so nothing is shared between rivals, and nobody experiments on the real grid.
+    """
+
+    def __init__(self, grid: Grid, fleet: Fleet, agent: Agent, rule: Rule = LEARNED,
+                 seed: int = 0, **options):
+        n, k = fleet.operators, len(ACTIONS)
+        self.grid, self.fleet, self.agent, self.rule = grid, fleet, agent, rule
+        self.options = options | {"seed": seed}
+        self.values = agent.q.copy()
+        self.visits = np.zeros_like(agent.q)
+        self.overall = agent.q.mean(1)  # each action's average value, whatever the situation
+        self.owner = np.repeat(np.arange(n), k)
+        self.action = np.tile(np.arange(k), n)
+        self.begin(agent.crowd)
+
+    def begin(self, crowd: CrowdForecast | None = None) -> None:
+        """Start a new stretch of time. What has been learned carries over."""
+        own, fleet = self.owner, self.fleet
+        copies = Fleet(fleet.home[own], fleet.capacity[own], fleet.sites[own],
+                       fleet.pausable, fleet.portable)
+        replay = Replay(self.agent.cuts, self.action, self.agent.ignore)
+        self.real = Simulation(self.grid, fleet, self.rule, agent=self.agent, crowd=crowd,
+                               **self.options)
+        self.what_if = Simulation(self.grid, copies, self.rule, agent=replay, **self.options)
+        self.what_if.usual = self.real.usual
+        self.last = None
+
+    def grow(self, factor: float) -> None:
+        for sim in (self.real, self.what_if):
+            sim.grow(factor)
+        self.what_if.usual = self.real.usual
+
+    def step(self, t: int) -> dict:
+        real, what_if, own = self.real, self.what_if, self.owner
+        arriving = what_if.fleet.flexible_home
+        queued = what_if.pausable.sum((1, 2)) + what_if.portable.sum((1, 2))
+        real.expected_crowd(t)
+        what_if.guess = real.guess  # the same public information
+        tried, done = what_if.act(t), real.act(t)
+        load = self.grid.demand[t] + (done["firm"] + done["run"]).sum(0)
+        tried = what_if.settle(t, tried, load - done["run"][own] + tried["run"])
+        result = real.settle(t, done, load)
+        state = tried["situation"]
+        if self.last is not None:
+            self._update(*self.last, state)
+        # Potential-based shaping: queued work is a debt, valued at the usual price, so
+        # postponing work is not mistaken for saving money.
+        before, after = tried["reference"]
+        debt = DISCOUNT * tried["waiting"] * after - (queued + arriving) * before
+        # Rewards are in units of $100 per average flexible MWh.
+        self.last = (state, -(tried["bill"] + debt) / (arriving * 100))
+        return result
+
+    def _update(self, s, reward, state) -> None:
+        own, action, q = self.owner, self.action, self.agent.q
+        target = reward + DISCOUNT * q[own, state].max(1)
+        self.visits[own, s, action] += 1
+        rate = np.maximum(0.01, self.visits[own, s, action] ** -0.6)
+        self.values[own, s, action] += rate * (target - self.values[own, s, action])
+        self.overall[own, action] += 0.01 * (target - self.overall[own, action])
+        # Rarely seen situations lean on the action's overall value.
+        trust = self.visits / (self.visits + PRIOR)
+        self.agent.q = trust * self.values + (1 - trust) * self.overall[:, None]
+
+
 def train(
     grid: Grid,
     fleet: Fleet,
@@ -116,61 +190,20 @@ def train(
 ) -> tuple[Agent, np.ndarray]:
     """Train every operator at once. Returns the agent and its weekly learning curve.
 
-    Learning from raw bills fails here: weather moves a bill far more than any one decision
-    does. So each operator privately replays every hour twelve ways. Each replay keeps its own
-    queue, sees the same weather, and is billed at the price that would have resulted had only
-    that operator acted differently. This uses the operator's own records plus published
-    demand, so nothing is shared between rivals, and nobody experiments on the real grid.
-
     Every operator starts out as a stampeder: the sharpest action at full pace.
     """
-    n, k = fleet.operators, len(ACTIONS)
     cuts = find_cuts(grid, fleet, blocks[0][0], blocks[-1][1] - blocks[0][0], seed, rule)
-    agent = Agent(np.zeros((n, STATES, k)), cuts, ignore=ignore)
-    values = np.zeros_like(agent.q)
-    visits = np.zeros_like(agent.q)
-    overall = np.zeros((n, k))  # each action's average value, whatever the situation
-    overall[:, -1] = 1e-6
-    agent.q[:] = overall[:, None]
-
-    owner = np.repeat(np.arange(n), k)
-    action = np.tile(np.arange(k), n)
-    copies = Fleet(
-        fleet.home[owner], fleet.capacity[owner], fleet.sites[owner], fleet.pausable, fleet.portable
-    )
-    arriving = copies.flexible_home
-    scale = arriving * 100  # rewards are in units of $100 per average flexible MWh
+    q = np.zeros((fleet.operators, STATES, len(ACTIONS)))
+    q[:, :, -1] = 1e-6
+    agent = Agent(q, cuts, ignore=ignore)
+    learner = Learner(grid, fleet, agent, rule, seed, **options)
     curve = []
     for start, end in blocks:
-        real = Simulation(grid, fleet, rule, agent=agent, seed=seed, **options)
-        what_if = Simulation(
-            grid, copies, rule, agent=Replay(cuts, action, ignore), seed=seed, **options
-        )
-        what_if.usual, what_if.crowd = real.usual, real.crowd  # same public information
-        last, spent = None, 0.0
-        for t in range(start, end):
-            queued = what_if.pausable.sum((1, 2)) + what_if.portable.sum((1, 2))
-            tried, done = what_if.act(t), real.act(t)
-            load = grid.demand[t] + (done["firm"] + done["run"]).sum(0)
-            tried = what_if.settle(t, tried, load - done["run"][owner] + tried["run"])
-            spent += real.settle(t, done, load)["bill"].sum()
-            state = tried["situation"]
-            if last is not None:
-                s, reward = last
-                target = reward + DISCOUNT * agent.q[owner, state].max(1)
-                visits[owner, s, action] += 1
-                rate = np.maximum(0.01, visits[owner, s, action] ** -0.6)
-                values[owner, s, action] += rate * (target - values[owner, s, action])
-                overall[owner, action] += 0.01 * (target - overall[owner, action])
-                # Rarely seen situations lean on the action's overall value.
-                trust = visits / (visits + PRIOR)
-                agent.q = trust * values + (1 - trust) * overall[:, None]
-            # Potential-based shaping: queued work is a debt, valued at the usual price, so
-            # postponing work is not mistaken for saving money.
-            before, after = tried["reference"]
-            debt = DISCOUNT * tried["waiting"] * after - (queued + arriving) * before
-            last = (state, -(tried["bill"] + debt) / scale)
+        if curve:
+            learner.begin(learner.real.crowd)
+        spent = sum(learner.step(t)["bill"].sum() for t in range(start, end))
         curve.append(spent / (fleet.flexible_home.sum() * (end - start)))
+    agent.crowd = learner.real.crowd.fresh()
     return agent, np.array(curve)
 
 
@@ -181,12 +214,17 @@ def training_blocks(grid: Grid, days: int = 7, every: int = 2) -> list[tuple[int
     return [(t, t + size) for t in range(first, last - size, size * every)]
 
 
+CROWD = ("usual", "latest", "gram", "moment", "weights")
+
+
 def save(path: Path, agent: Agent, curve: np.ndarray) -> None:
     np.savez_compressed(
-        path, q=agent.q.astype(np.float32), curve=curve, **agent.cuts
+        path, q=agent.q.astype(np.float32), curve=curve, **agent.cuts,
+        **{f"crowd_{k}": getattr(agent.crowd, k) for k in CROWD},
     )
 
 
 def restore(path: Path) -> Agent:
     z = np.load(path)
-    return Agent(z["q"].astype(float), {k: z[k] for k in ("temptation", "crowd")})
+    crowd = CrowdForecast(**{k: z[f"crowd_{k}"] for k in CROWD})
+    return Agent(z["q"].astype(float), {k: z[k] for k in ("temptation", "crowd")}, crowd=crowd)

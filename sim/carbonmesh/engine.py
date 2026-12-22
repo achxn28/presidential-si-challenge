@@ -7,10 +7,11 @@ Array axes, used consistently below:
     h  hours left before the deadline, minus one          tau  hours from now
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from .crowd import CrowdForecast
 from .fleet import DEADLINES, HORIZON, Fleet, activity
 from .grid import STEEPNESS, Grid, price
 from .policies import Rule
@@ -19,7 +20,6 @@ MOVE_COST = 4.0  # dollars per MWh for running work away from home
 LATE_COST = 300.0  # dollars per MWh past its deadline
 SWING_COST = 10.0  # dollars per MW of hour-to-hour change in an operator's own load
 CARBON_PRICE = 20.0  # dollars per tonne, used in every operator's bill
-CROWD_MEMORY = 0.3  # weight of the newest day in the crowd estimate
 EPS = 1e-12
 
 
@@ -35,7 +35,9 @@ class Trace:
     late: np.ndarray  # [hour], work that newly missed its deadline
     bill: np.ndarray  # [hour, n], thousands of dollars for flexible work
     arrived: np.ndarray  # [hour], all work
-    crowd: np.ndarray  # [hour, r], crowd estimate for that hour
+    expected: np.ndarray  # [hour, tau, r], crowd forecast made at that hour
+    remembered: np.ndarray  # [hour, tau, r], the same from average past surprises alone
+    surprise: np.ndarray  # [hour, r], real demand minus the public forecast
     operator_load: np.ndarray | None = None  # [hour, n, r]
     choice: np.ndarray | None = None  # [hour, n], learned action
     situation: np.ndarray | None = None  # [hour, n], learned state
@@ -52,7 +54,7 @@ class Observation:
 
     home_cost: np.ndarray  # [n], cost of running at home now
     best_cost: np.ndarray  # [n], cheapest slot within reach
-    best_crowd: np.ndarray  # [n], crowd estimate there, as a share of the region's record
+    best_crowd: np.ndarray  # [n], crowd expected there, as a share of the region's record
     hour_utc: int
 
 
@@ -98,12 +100,17 @@ class Simulation:
         steepness: float = STEEPNESS,
         swing_cost: float = SWING_COST,
         agent=None,
+        crowd: CrowdForecast | None = None,
+        ramp_limit: float = 1.0,
     ):
         if rule.learned and agent is None:
             raise ValueError("a learned rule needs a trained agent")
         self.grid, self.fleet, self.rule, self.agent = grid, fleet, rule, agent
         self.steepness, self.swing_cost = steepness, swing_cost
+        # Set by the grid operator: share of capacity per hour.
+        self.ramp_limit = min(ramp_limit, rule.ramp_limit)
         n = fleet.operators
+        self._measure_fleet()
         order = np.random.default_rng(seed + 1000).permutation(n)
         self.follows = np.zeros(n, bool)
         if rule.shifts:
@@ -112,23 +119,51 @@ class Simulation:
         self.pausable = np.zeros((n, r, HORIZON))  # [n, o, h]
         self.portable = np.zeros((n, r, HORIZON))
         self.overdue = np.zeros(n)
-        self.crowd = np.zeros((24, r))  # by UTC hour of day
+        self.crowd = crowd.fresh() if crowd else CrowdForecast.new(r)
+        self.guess: tuple | None = None  # hour, inputs and crowd forecast, once per hour
         self.previous = np.zeros((n, r))  # flexible load last hour
-        self.usual = fleet.home.sum(0)  # grids expect AI load at its average level
         self.deadline_share = np.zeros(HORIZON)
         self.deadline_share[np.array(DEADLINES) - 1] = 1 / len(DEADLINES)
+        self.reference = np.full(n, 40.0)  # each operator's running average cost, $/MWh
+
+    def _measure_fleet(self) -> None:
+        fleet = self.fleet
+        self.usual = fleet.home.sum(0)  # grids expect AI load at its average level
         self.log_capacity = np.log(np.where(fleet.sites, fleet.capacity, 1.0))
         self.log_capacity[~fleet.sites] = -np.inf
-        self.reference = np.full(n, 40.0)  # each operator's running average cost, $/MWh
+
+    def grow(self, factor: float) -> None:
+        """Every company adds sites of the same shape. Queues and memories carry over."""
+        fleet = self.fleet
+        self.fleet = replace(fleet, home=fleet.home * factor, capacity=fleet.capacity * factor)
+        self._measure_fleet()
 
     # -- one hour ------------------------------------------------------------------------
 
     def expected_load(self, t: int) -> np.ndarray:
         """Forecast total load for the next 24 hours, [tau, r]. Public data only."""
-        load_hat = self.grid.forecast[t : t + HORIZON] + self.usual
-        if self.rule.crowd_memory:
-            load_hat = load_hat + self.crowd[self._clock(t)]
-        return load_hat
+        return self.grid.forecast[t : t + HORIZON] + self.usual + self.expected_crowd(t)
+
+    def expected_crowd(self, t: int) -> np.ndarray:
+        """How far demand will run above the public forecast, [tau, r]. Public data only."""
+        if self.guess is None or self.guess[0] != t:
+            grid, clock = self.grid, self._clock(t)
+            public = grid.forecast[t : t + HORIZON] + self.usual
+            carbon = grid.carbon[t - HORIZON : t]
+            usual = self.crowd.usual[clock]
+            cost, corrected = (
+                slot_costs(self.rule, x, carbon, grid.record, self.steepness)
+                for x in (public, public + usual)
+            )
+            capacity = self.fleet.capacity.sum(0)
+            x = self.crowd.describe(clock, cost, corrected, capacity, self.usual)
+            guess = {
+                "ignore": np.zeros_like(usual),
+                "remember": usual,
+                "predict": self.crowd.predict(x, capacity),
+            }[self.rule.crowd]
+            self.guess = (t, x, guess)
+        return self.guess[2]
 
     def _clock(self, t: int) -> np.ndarray:
         return (self._hour(t) + np.arange(HORIZON)) % 24
@@ -142,7 +177,7 @@ class Simulation:
         flat = reach.reshape(len(reach), -1)
         best = flat.argmin(1)
         region, tau = np.divmod(best, HORIZON)
-        crowd = self.crowd[self._clock(t)][tau, region] / self.grid.record[region]
+        crowd = self.expected_crowd(t)[tau, region] / self.grid.record[region]
         return Observation(
             home_cost=(fleet.home * costs[0]).sum(1) / fleet.home.sum(1),
             best_cost=flat[np.arange(len(flat)), best],
@@ -183,6 +218,7 @@ class Simulation:
                 choice, sharpness, pace = self.agent.decide(situation)
             for i in range(rule.plan_rounds):
                 costs = self._react_to_plans(costs, load_hat, carbon_hat, sharpness, i)
+            pace = np.minimum(pace, self.ramp_limit)
             self._run_planned(costs, sharpness, pace, room, run, moved)
 
         stay = ~self.follows
@@ -192,7 +228,8 @@ class Simulation:
 
         return {
             "firm": firm, "run": run, "moved": moved, "late": late, "arrived": arriving.sum(),
-            "crowd": self.crowd[self._hour(t)].copy(), "choice": choice, "situation": situation,
+            "expected": self.expected_crowd(t), "remembered": self.guess[1][..., 1],
+            "choice": choice, "situation": situation,
         }
 
     def settle(self, t: int, hour: dict, load: np.ndarray) -> dict:
@@ -210,9 +247,8 @@ class Simulation:
             + self.swing_cost * swing
         )
         if load.ndim == 1:
-            clock = self._hour(t)
             surprise = load - grid.forecast[t] - self.usual
-            self.crowd[clock] += CROWD_MEMORY * (surprise - self.crowd[clock])
+            self.crowd.learn(self.guess[1], self._hour(t), surprise)
         self.previous = run
 
         for queue in (self.pausable, self.portable):  # one hour closer to every deadline
@@ -225,7 +261,8 @@ class Simulation:
         old_reference = self.reference
         self.reference = old_reference + (home_price - old_reference) / 168
         return hour | {
-            "bill": bill, "waiting": waiting, "reference": (old_reference, self.reference)
+            "bill": bill, "waiting": waiting, "reference": (old_reference, self.reference),
+            "surprise": load - grid.forecast[t] - self.usual,
         }
 
     # -- parts of the hour -----------------------------------------------------------------
@@ -375,7 +412,8 @@ def simulate(
         start=start,
         firm=np.zeros((hours, r)), flexible=np.zeros((hours, r)), moved=np.zeros((hours, r, r)),
         waiting=np.zeros(hours), late=np.zeros(hours), bill=np.zeros((hours, n)),
-        arrived=np.zeros(hours), crowd=np.zeros((hours, r)),
+        arrived=np.zeros(hours), expected=np.zeros((hours, HORIZON, r)),
+        remembered=np.zeros((hours, HORIZON, r)), surprise=np.zeros((hours, r)),
     )
     if detail:
         trace.operator_load = np.zeros((hours, n, r))
@@ -393,7 +431,9 @@ def simulate(
         trace.late[i] = s["late"].sum()
         trace.bill[i] = s["bill"]
         trace.arrived[i] = s["arrived"]
-        trace.crowd[i] = s["crowd"]
+        trace.expected[i] = s["expected"]
+        trace.remembered[i] = s["remembered"]
+        trace.surprise[i] = s["surprise"]
         if detail:
             trace.operator_load[i] = s["firm"] + s["run"]
             trace.choice[i] = s["choice"]

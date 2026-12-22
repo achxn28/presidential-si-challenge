@@ -1,6 +1,12 @@
 import type { RuleKey, ScenarioKey } from "./types";
 
-export const VIEWS = { room: "Control room", findings: "Findings", company: "Inside a company" } as const;
+export const VIEWS = {
+  room: "Control room",
+  plan: "Plan a job",
+  growth: "Room for AI",
+  company: "Inside a company",
+  findings: "Findings",
+} as const;
 export type View = keyof typeof VIEWS;
 
 export interface Settings {
@@ -15,13 +21,13 @@ export interface Settings {
 const START: Settings = {
   scenario: "winter",
   left: "greenest",
-  right: "learned",
+  right: "limited",
   ai_gw: 30,
   adoption: 1,
   flexible: 0.5,
 };
 
-const RULES: RuleKey[] = ["none", "greenest", "calmest", "fixed", "learned", "shared"];
+const RULES: RuleKey[] = ["none", "greenest", "calmest", "fixed", "learned", "limited", "shared"];
 const SCENARIOS: ScenarioKey[] = ["winter", "summer", "spring"];
 export const AI_LEVELS = [30, 60, 90];
 

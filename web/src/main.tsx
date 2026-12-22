@@ -9,6 +9,8 @@ import { App } from "./App";
 import "./styles/base.css";
 import "./styles/charts.css";
 import "./styles/room.css";
+import "./styles/plan.css";
+import "./styles/growth.css";
 import "./styles/findings.css";
 import "./styles/company.css";
 

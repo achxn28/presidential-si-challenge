@@ -1,0 +1,52 @@
+.planner { display: grid; grid-template-columns: minmax(280px, 350px) minmax(0, 1fr); gap: 28px 48px; border-top: 2px solid var(--ink); padding-top: 18px; align-items: start; }
+.planner form { display: grid; gap: 16px; }
+.field { display: grid; }
+.field span { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--quiet); }
+.field b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.field input[type="range"] { height: 28px; }
+.field select { appearance: none; margin-top: 4px; padding: 7px 30px 7px 10px; border: 1px solid var(--edge); border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231d2428' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 10px center / 11px; }
+.sites { border: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+.sites legend { font-size: 15px; color: var(--quiet); padding: 0 0 4px; }
+.sites label { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 16px; cursor: pointer; }
+.sites input, .options input { width: 17px; height: 17px; flex: none; margin: 0; accent-color: var(--ink); }
+.advice > div { display: grid; gap: 22px; }
+.answer { display: grid; gap: 6px; }
+.answer h2 { font-size: clamp(25px, 2.2vw, 31px); }
+
+.options { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.options caption { text-align: left; font-size: 15px; color: var(--quiet); padding-bottom: 4px; }
+.options :is(th, td) { text-align: left; font-weight: 400; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.options thead th { font-size: 15px; color: var(--quiet); padding-block: 4px; }
+.options b { font-weight: 600; }
+.options label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.options .on { background: var(--soft); }
+.options .on th { font-weight: 600; }
+
+.slots table { border-collapse: separate; border-spacing: 2px 6px; width: 100%; min-width: 640px; table-layout: fixed; }
+.slots tr > :first-child { width: 128px; }
+.slots thead th { position: relative; height: 20px; font-weight: 400; font-size: 14px; line-height: 1; color: var(--quiet); text-align: left; white-space: nowrap; vertical-align: bottom; }
+.slots thead .midnight { font-weight: 600; color: var(--ink); }
+.slots tbody th { text-align: left; font: 600 17px/1.1 var(--narrow); }
+.slots tbody small { font: 400 14px "Barlow", sans-serif; color: var(--quiet); }
+.slots tbody td { position: relative; height: 54px; padding: 0; }
+.slots tbody td i { position: absolute; inset: auto 15% 0; background: var(--ai); box-shadow: 0 0 0 1.5px #fff; }
+.slots .late { background: none; border: 1px solid var(--soft); }
+.slots figcaption { display: flex; flex-wrap: wrap; gap: 4px 15px; font-size: 14.5px; color: var(--quiet); margin-top: 8px; }
+.slots figcaption span { display: flex; align-items: center; gap: 6px; }
+.slots figcaption i { width: 16px; height: 12px; }
+.slots figcaption .job { background: var(--ai); }
+.quiet { justify-self: start; padding: 8px 14px; background: none; border: 1px solid var(--edge); font-size: 16px; }
+.quiet:hover { background: var(--soft); }
+
+@media (max-width: 960px) {
+  .planner { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .options :is(th, td) { padding-right: 12px; }
+  .options tbody th { white-space: normal; min-width: 150px; }
+  .slots table { min-width: 0; border-spacing: 1px 6px; }
+  .slots tr > :first-child { width: 78px; }
+  .slots tbody th { font-size: 16px; }
+  .slots tbody small { display: block; }
+  .slots .minor span:first-child { display: none; }
+}

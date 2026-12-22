@@ -7,6 +7,8 @@ import { Problem } from "./ui/Page";
 import { Company } from "./views/Company";
 import { ControlRoom } from "./views/ControlRoom";
 import { Findings } from "./views/Findings";
+import { Plan } from "./views/Plan";
+import { RoomForAI } from "./views/RoomForAI";
 
 /** A failure in one view shows a message instead of a blank page. */
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -78,17 +80,21 @@ export function App() {
           </Problem>
         </main>
       )}
-      {meta.value && source.value && (
+      {meta.value && (
         <Guard key={view}>
           {view === "room" && (
             <ControlRoom
               meta={meta.value}
-              source={source.value}
+              source={source.value ?? "checking"}
               settings={settings}
               openAt={hour}
               change={change}
             />
           )}
+          {view === "plan" && (
+            <Plan meta={meta.value} source={source.value ?? "checking"} scenario={settings.scenario} />
+          )}
+          {view === "growth" && <RoomForAI meta={meta.value} />}
           {view === "findings" && <Findings meta={meta.value} />}
           {view === "company" && <Company meta={meta.value} scenario={settings.scenario} />}
         </Guard>
