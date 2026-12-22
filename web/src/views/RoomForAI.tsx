@@ -18,7 +18,7 @@ interface Limit {
   levels: number[];
   cases: Summary;
 }
-const SHOWN: RuleKey[] = ["none", "calmest", "learned", "limited"];
+const SHOWN: RuleKey[] = ["none", "calmest", "fixed", "learned", "limited"];
 const MEASURES = {
   strain_gwh: { label: "Grid strain", axis: "Grid strain, GWh in twelve weeks", noun: "strain" },
   added_peak_gw: { label: "New peaks", axis: "Demand above old records, GW, all grids", noun: "new peak demand" },

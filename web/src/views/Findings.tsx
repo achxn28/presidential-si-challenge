@@ -213,13 +213,15 @@ function Body({ meta, compare, adoption, keeping, forecast, parts, quitting }: {
             x={keeping.gw}
             xName="AI load that month, GW"
             xLabel={(v) => v.toFixed(0)}
-            yName="What shifted work costs, dollars per MWh"
+            yName="Cost above shared plans, dollars per MWh"
             series={[
-              { key: "calmest", name: "Least-strained", color: RULE_COLOR.calmest },
               { key: "asleep", name: "Learning off", color: RULE_COLOR.none },
               { key: "fixed", name: "Best fixed rule", color: RULE_COLOR.fixed },
               { key: "learned", name: "CarbonMesh", color: RULE_COLOR.learned },
-            ].map((s) => ({ ...s, values: keeping.monthly[s.key].map(exact) }))}
+            ].map((s) => ({
+              ...s,
+              values: keeping.monthly[s.key].map((v, m) => exact(v - keeping.monthly.shared[m])),
+            }))}
           />
         }
       >
@@ -250,10 +252,11 @@ function Body({ meta, compare, adoption, keeping, forecast, parts, quitting }: {
         <h2>What did not work, and what this cannot show</h2>
         <div>
           <p>
-            <b>On a steady grid, learning does not beat good tuning.</b> When AI load stays at 30 GW, one
-            fixed rule tuned by someone who can see every company costs $
-            {p.fixed.bill_per_mwh.mean.toFixed(2)} per MWh and CarbonMesh costs $
-            {p.learned.bill_per_mwh.mean.toFixed(2)}.
+            <b>When AI load holds steady, learning adds little.</b> At 30 GW, one fixed rule tuned by
+            someone who can see every company costs ${p.fixed.bill_per_mwh.mean.toFixed(2)} per MWh and
+            CarbonMesh costs ${p.learned.bill_per_mwh.mean.toFixed(2)}. The fixed rule also has a smaller
+            worst swing, {p.fixed.worst_swing_gw.mean.toFixed(1)} GW against{" "}
+            {p.learned.worst_swing_gw.mean.toFixed(1)}.
           </p>
           <p>
             <b>One gentle rule for everybody is hard to beat.</b> At 90 GW, making every company use the
