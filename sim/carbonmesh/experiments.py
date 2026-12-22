@@ -260,7 +260,7 @@ def quitting(pool) -> None:
     """E7: can one operator cut its own bill by abandoning what everyone else does?"""
     base(pool)
     actions = learn.ACTIONS
-    who = (0, 3, 8, 15, 23)  # from the largest operator to the smallest
+    who = (0, 4, 8, 14, 23)  # from the largest operator to the smallest
     gentle = actions.index((1, 0))
     cuts = learn.restore(agent_path("base", 0)).cuts
     shape = (24, learn.STATES, len(actions))
@@ -280,14 +280,16 @@ def quitting(pool) -> None:
         bills[key] = bills.get(key, 0) + m["bill"]
     out = {}
     for a in ("gentle", "base"):
-        gains = []
+        gains, table = [], {}
         for f in range(2):
             for n in who:
                 stay = bills[a, f, None][n]
-                best = min(bills[a, f, (n, x)][n] for x in range(len(actions)))
-                gains.append(float(100 * (1 - best / stay)))
+                change = [float(100 * (bills[a, f, (n, x)][n] / stay - 1))
+                          for x in range(len(actions))]
+                gains.append(-min(change))
+                table[f"{f}|{n}"] = change
         out["gentle_rule" if a == "gentle" else "learned"] = {
-            "gains_percent": gains, **interval(gains)
+            "gains_percent": gains, "bill_change_percent": table, **interval(gains)
         }
     write("quitting", out)
 

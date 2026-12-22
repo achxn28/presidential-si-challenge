@@ -1,6 +1,6 @@
 """Independent tabular Q-learning: one table per operator, trained on year one.
 
-    python -m carbonmesh.learn          train the fleets used in the experiments
+    python -m carbonmesh.experiments base          train the fleets used in the experiments
 """
 
 from dataclasses import dataclass

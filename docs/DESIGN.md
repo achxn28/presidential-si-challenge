@@ -1,6 +1,6 @@
 # CarbonMesh design document
 
-**Status:** design baseline, written before the implementation. Section 13 records what changed once the system was built and measured.
+**Status:** written before the implementation, then corrected to match it. Section 13 lists every place the design changed and why. Measured results are in section 9.
 
 **Question.** Can competing AI operators, who cannot see each other's plans, learn to relieve the power grid without stampeding it?
 
@@ -29,7 +29,7 @@ This is Brian Arthur's **El Farol bar problem** [6]: the bar is only fun if it i
 
 ### 1.2 Evidence that the problem is real, gathered before designing around it
 
-We ran a throwaway prototype on real EIA grid data, with 24 operators and 30 GW of new AI load. Values are totals across nine grids.
+We ran a throwaway prototype on real EIA grid data, with 24 operators and 30 GW of new AI load. Values are totals across nine grids. The prototype was simpler than the final engine, so **these are not the project's results** (see section 9). They are kept here because they shaped the design.
 
 | January 2026 (winter storm) | Added peak | Strain | Worst hourly swing | CO₂ |
 |---|---|---|---|---|
@@ -118,9 +118,10 @@ sim/
     learn.py              Q-learning state, actions, training
     metrics.py            peak, strain, swing, carbon, lateness
     experiments.py        held-out evaluation, sweeps, ablations
-    export.py             writes traces and results for the web app
-    api.py                HTTP backend
-  tests/                  conservation, capacity, determinism, learning
+    payload.py            everything the web app receives, built once
+    export.py             writes payloads as files, for hosting without a server
+    api.py                serves the same payloads over HTTP
+  tests/                  conservation, capacity, privacy, no peeking, learning, API
 results/                  measured results (JSON) and trained policy
 web/
   src/                    interface
@@ -256,7 +257,7 @@ Firm work always runs. Flexible work fits in what is left of each site. Work rea
 | **Greenest grid** | send flexible work to the lowest-carbon slot | carbon-aware tools |
 | **Least-strained grid** | send flexible work to the lowest-price slot | price response |
 | **Best fixed rule** | one sharpness and pace for everyone, tuned on year one | the strongest simple competitor |
-| **CarbonMesh** | each operator learns sharpness and pace by situation | our proposal |
+| **CarbonMesh** | each operator learns its own sharpness and pace, and may vary them by situation | our proposal |
 | **Shared plans** | iterate until every operator has reacted to everyone's plan | unrealistic reference |
 
 "Best fixed rule" matters most. Prior work found that simple scheduling policies often capture most of the available carbon savings [7]. If learning cannot beat one well-chosen setting, we will say so.
@@ -267,20 +268,33 @@ Firm work always runs. Flexible work fits in what is left of each site. Work rea
 
 **Method:** independent tabular Q-learning, one table per operator. We chose tables over neural networks because three students and a judge can read one. Every learned decision is a row that can be printed.
 
-**State (108 combinations):**
+**State (36 combinations):**
 
 | Feature | Bins | Meaning |
 |---|---|---|
 | Temptation | 3 | how much cheaper the best slot is than running at home now |
 | Crowd | 3 | how far that region recently ran above forecast |
-| Backlog | 3 | how much flexible work is waiting |
 | Time of day | 4 | night, morning, afternoon, evening |
 
 **Actions (12):** sharpness {0.5, 1.5, 5, 60} × pace {8%, 25%, 100%}. Pace limits how much of a site's capacity an operator may add or drop per hour.
 
 **Reward (private, no altruism):** minus the operator's own bill for flexible work: energy at the actual price, carbon, moving, late work, and a charge for its own swings. If a crowd forms, everyone in it pays more, so avoiding crowds is in each operator's interest. Queued work is valued at the recent average price through potential-based shaping, so postponing work is not mistaken for saving.
 
-**Protocol:** train on year one with decaying exploration, freeze the tables, evaluate on year two. Train on several random fleets and test on different fleets.
+**What-if replays instead of exploration.** Ordinary Q-learning tries random actions and learns from the bill. That failed here: weather moves a bill far more than any single choice does. Instead, each operator privately replays every training hour twelve ways, once per action. Each replay has its own queue, sees the same weather, and is billed at the price that would have resulted if only that operator had acted differently. This needs only the operator's own records and published demand. It also means nobody experiments on a real grid.
+
+```mermaid
+flowchart LR
+  H["One real hour<br/>public demand and forecast"] --> R["What the operator did"]
+  H --> W["12 private replays<br/>one per action, own queues"]
+  R -->|"rivals' effect on price"| B["Bill for each replay"]
+  W --> B
+  B --> Q["Update that operator's<br/>Q-table only"]
+  Q -->|next hour| R
+```
+
+A situation seen only a few times leans on that action's overall average, so rare cells do not hold lucky values. Every operator starts as a stampeder (sharpest action, full pace) and has to learn its way out.
+
+**Protocol:** train on year one, freeze the tables, evaluate on year two. Eight random sets of 24 operators are used. Each set is trained separately, then tested on the unseen year.
 
 ---
 
@@ -301,15 +315,21 @@ Average carbon intensity is an accounting measure. It does not say how many emis
 
 ## 9. Experiments
 
-| ID | Question | Varies |
-|---|---|---|
-| E1 | Which policy is best over a full unseen year? | policy × random fleets |
-| E2 | How does harm grow as more operators adopt a signal? | adoption 0 to 100% |
-| E3 | Does it get worse as AI grows? | 15 to 90 GW |
-| E4 | Which parts of CarbonMesh matter? | remove crowd memory, pace, state |
-| E5 | Do conclusions survive our assumptions? | scarcity curve, flexible share |
+| ID | Command | Question | Varies |
+|---|---|---|---|
+| E1 | `compare` | Which policy is best over a full unseen year? | six policies × 8 fleets |
+| E2 | `adoption` | What happens as more operators use the same rule? | adoption 0 to 100% |
+| E3 | `growth` | Does it get worse as AI grows? | 15 to 90 GW |
+| E4 | `parts` | Which parts of CarbonMesh matter? | remove crowd memory or one state feature |
+| E5 | `assumptions` | Do conclusions survive our assumptions? | scarcity curve, flexible share |
+| E6 | `charge` | Can a grid operator calm the learners? | swing charge 0 to $100 per MW |
+| E7 | `quitting` | Does breaking away pay? | one operator tries all 12 actions, rivals fixed |
 
-Policies are compared on the *same* fleets and hours, with bootstrap confidence intervals over fleets. The 30 GW default comes from Berkeley Lab: the midpoint of 325 to 580 TWh in 2028, minus 176 TWh in 2023 [8], is 276 TWh a year, or about 31 GW of continuous new load.
+Run with `python -m carbonmesh.experiments <command>`. `tune` picks the best fixed rule using year one only.
+
+Policies are compared on the *same* fleets and hours, with 95% bootstrap intervals over fleets. E1 covers the whole held-out year. The others use twelve held-out weeks, four each from summer, winter and spring. The 30 GW default comes from Berkeley Lab: the midpoint of 325 to 580 TWh in 2028, minus 176 TWh in 2023 [8], is 276 TWh a year, or about 31 GW of continuous new load.
+
+<!-- RESULTS -->
 
 ## 10. Verification
 
@@ -321,7 +341,10 @@ Automated tests must show that:
 4. **changing one operator's private queue does not change any other operator's decision that hour**;
 5. no decision uses a future actual value;
 6. metrics match small cases worked out by hand;
-7. Q-learning finds the right answer on a toy problem with a known solution.
+7. operators that start as stampeders end training with lower bills and smaller swings on weeks they never saw;
+8. a higher swing charge produces calmer learned behavior.
+
+These are in `sim/tests/`. The API has its own tests, including that a request cannot name an arbitrary file.
 
 ---
 
@@ -362,7 +385,7 @@ No database. Results are JSON files in git, so every published number has a hist
 | `GET /api/meta` | regions, policies, scenarios, defaults and limits |
 | `POST /api/runs` | runs a scenario with chosen settings and returns its trace |
 | `GET /api/results/{name}` | stored experiment results |
-| `GET /api/policy` | the learned table, summarized by situation |
+| `GET /api/policy` | the learned tables of three operators |
 | `GET /api/health` | status |
 
 Runs are deterministic, so identical requests are served from a cache.
@@ -373,13 +396,13 @@ Runs are deterministic, so identical requests are served from a cache.
 
 **Who it is for:** a judge with four minutes, then a grid planner who wants to test an assumption.
 
-**Principle: color means trouble.** Real control rooms moved away from bright displays toward gray screens where color appears only when something is abnormal, a practice codified in the ISA-101 standard. We follow it. The map is gray while grids are healthy. Amber and red appear only as a grid nears its record. Blue is reserved for AI work. A viewer should be able to find the problem with no legend.
+**Principle: color means trouble.** Real control rooms moved away from bright displays toward gray screens where color appears only when something is abnormal, a practice codified in the ISA-101 standard. We follow it. The map is gray while grids are healthy. Amber and red appear only as a grid nears its record. Blue is reserved for AI work and CarbonMesh. A viewer should be able to find the problem with no legend.
 
 **Views**
 
 1. **Control room.** Two maps of the same real week, same hour, different policy. Regions fill with strain; blue streams show work moving. Below, a timeline strip of all nine grids that can be scrubbed. The two maps make the argument without narration.
 2. **Findings.** The experiments as charts, each titled with what it shows, with uncertainty and a data table.
-3. **Inside an operator.** What one agent sees, what it cannot see, and what it learned to do.
+3. **Inside a company.** What one operator sees, what it cannot see, what it does now, and what each alternative habit would have done to its bill.
 
 **Rules:** nothing essential on hover only; every animation can be paused and respects reduced-motion settings; strain is also written as a number; works on a phone; every chart states its data period.
 
@@ -396,6 +419,11 @@ Runs are deterministic, so identical requests are served from a cache.
 | 5 | One-hour steps | EIA data is hourly; finer steps would be invented detail |
 | 6 | Python and web instead of NetLogo | section 11.1 |
 | 7 | Tables instead of neural networks | can be read and explained |
+| 8 | What-if replays instead of random exploration | weather noise hid the effect of single actions |
+| 9 | Remove the backlog feature (108 states to 36) | it left many cells almost unvisited and did not lower bills |
+| 10 | Remove the claim that operators learn *when* to hold back | the learned tables are nearly constant (section 9) |
+| 11 | Add E6 and E7 | private bills barely price swings, and a habit is only useful if selfish operators keep it |
+| 12 | Tune the fixed rule by cost on year one, not by hand | the first hand-picked setting was a weaker competitor |
 
 ## 14. Known limits
 

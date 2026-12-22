@@ -36,7 +36,7 @@ FIXED = Rule(
 )
 LEARNED = Rule(
     "learned", "CarbonMesh",
-    "Each operator learns when to follow the signal and when to hold back.",
+    "Each operator learns, alone and from its own bills, how hard to follow the forecast.",
     crowd_memory=True, learned=True,
 )
 SHARED = Rule(
