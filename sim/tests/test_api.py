@@ -1,29 +1,57 @@
 import pytest
-from fastapi.testclient import TestClient
-
 from carbonmesh import payload
 from carbonmesh.api import app
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
+trained = pytest.mark.skipif(not payload.ready(), reason="companies not trained")
 
 
 def test_meta_lists_nine_regions():
     body = client.get("/api/meta").json()
     assert len(body["regions"]) == 9
-    assert {r["key"] for r in body["rules"]} >= {"none", "learned", "shared"}
+    assert {r["key"] for r in body["rules"]} >= {"none", "learned", "limited", "shared"}
 
 
-def test_a_run_is_complete_and_repeatable():
+@trained
+def test_a_run_is_complete_repeatable_and_cacheable():
     ask = {"scenario": "spring", "rule": "calmest", "ai_gw": 45, "adoption": 0.5}
-    a, b = (client.post("/api/runs", json=ask).json() for _ in range(2))
-    assert a == b
-    assert len(a["time"]) == len(a["ai"]) == len(a["flows"]) == 168
-    assert a["metrics"]["energy_twh"] == pytest.approx(45 * 168 / 1000, rel=0.05)
+    a, b = (client.get("/api/runs", params=ask) for _ in range(2))
+    assert a.json() == b.json()
+    assert "s-maxage" in a.headers["cache-control"]
+    body = a.json()
+    assert len(body["time"]) == len(body["ai"]) == len(body["crowd"]) == len(body["flows"]) == 168
+    assert body["metrics"]["energy_twh"] == pytest.approx(45 * 168 / 1000, rel=0.05)
 
 
-@pytest.mark.parametrize("bad", [{"scenario": "moon"}, {"ai_gw": 5000}, {"adoption": -1}])
-def test_bad_requests_are_refused(bad):
-    assert client.post("/api/runs", json=bad).status_code == 422
+@pytest.mark.parametrize(
+    "bad", [{"scenario": "moon"}, {"ai_gw": 5000}, {"ai_gw": "nan"}, {"adoption": -1}, {"x": 1}]
+)
+def test_bad_runs_are_refused(bad):
+    assert client.get("/api/runs", params=bad).status_code == 422
+
+
+@trained
+def test_a_plan_answers_with_three_options():
+    body = client.post("/api/plans", json={}).json()
+    assert set(body["plans"]) == {"now", "greenest", "learned"}
+    assert len(body["time"]) == 24
+    for plan in body["plans"].values():
+        assert sum(map(sum, plan["gw"])) == pytest.approx(6, abs=0.1)
+
+
+@trained
+def test_an_impossible_job_is_explained():
+    answer = client.post("/api/plans", json={"energy_gwh": 30, "deadline": 4})
+    assert answer.status_code == 422
+    assert "cannot finish" in answer.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "bad", [{"hour": 160}, {"home": "MARS"}, {"energy_gwh": 1e9}, {"sites": ["ERCO"] * 50}]
+)
+def test_bad_plans_are_refused(bad):
+    assert client.post("/api/plans", json=bad).status_code == 422
 
 
 def test_unknown_results_are_refused():
@@ -31,7 +59,8 @@ def test_unknown_results_are_refused():
     assert client.get("/api/results/..%2F..%2FREADME").status_code == 404
 
 
-@pytest.mark.skipif(not payload.ready(), reason="operators not trained")
-def test_learned_run_reports_decisions():
-    body = client.post("/api/runs", json={"rule": "learned"}).json()
+@trained
+@pytest.mark.parametrize("rule", ["learned", "limited"])
+def test_learned_runs_report_decisions(rule):
+    body = client.get("/api/runs", params={"rule": rule}).json()
     assert all(0 <= a < 12 for a in body["operators"][0]["action"])
