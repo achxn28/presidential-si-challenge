@@ -29,6 +29,7 @@ export const RULE_COLOR: Record<RuleKey, string> = {
   calmest: "#a8528f",
   fixed: "#5b666a",
   learned: AI,
+  limited: "#6a9be0",
   shared: INK,
 };
 

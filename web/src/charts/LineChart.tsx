@@ -24,16 +24,19 @@ export function LineChart(props: {
   xLabel: (v: number) => string;
   yName: string;
   series: Series[];
+  /** A level to compare the lines against. */
+  mark?: { y: number; label: string };
 }) {
-  const { x, xName, xLabel, yName, series } = props;
+  const { x, xName, xLabel, yName, series, mark } = props;
   const digits = 1;
   const height = 310;
   const [box, wide] = useWidth();
   const width = Math.max(280, wide);
   const [at, setAt] = useState<number | null>(null);
   const id = useId();
+  const every = Math.ceil((x.length * 46) / (width - 180)); // keep tick labels from touching
   const pad = { top: 14, right: width < 480 ? 116 : 156, bottom: 44, left: 52 };
-  const most = Math.max(...series.flatMap((s) => s.values.map((v) => v?.high ?? 0)));
+  const most = Math.max(...series.flatMap((s) => s.values.map((v) => v?.high ?? 0)), mark?.y ?? 0);
   const known = (s: Series) => s.values.flatMap((v, i) => (v ? [{ x: x[i], v, i }] : []));
   const sx = scaleLinear([x[0], x.at(-1)!], [pad.left, width - pad.right]);
   const sy = scaleLinear([0, most], [height - pad.bottom, pad.top]).nice(5);
@@ -72,9 +75,17 @@ export function LineChart(props: {
               <text x={pad.left - 8} y={sy(v)} dy="0.35em" textAnchor="end">{tidy(v)}</text>
             </g>
           ))}
-          {x.map((v) => (
-            <text key={v} x={sx(v)} y={height - pad.bottom + 21} textAnchor="middle">{xLabel(v)}</text>
-          ))}
+          {x.map((v, i) =>
+            i % every === 0 ? (
+              <text key={v} x={sx(v)} y={height - pad.bottom + 21} textAnchor="middle">{xLabel(v)}</text>
+            ) : null,
+          )}
+          {mark && (
+            <>
+              <line x1={pad.left} x2={width - pad.right} y1={sy(mark.y)} y2={sy(mark.y)} className="record" />
+              <text x={pad.left + 6} y={sy(mark.y) - 7}>{mark.label}</text>
+            </>
+          )}
           <text x={(pad.left + width - pad.right) / 2} y={height - 5} textAnchor="middle">{xName}</text>
           {at !== null && (
             <line x1={sx(x[at])} x2={sx(x[at])} y1={pad.top} y2={height - pad.bottom} className="cross" />
@@ -127,4 +138,4 @@ export function LineChart(props: {
 }
 
 const range = (v: Interval | undefined, digits: number) =>
-  !v ? "not run" : `${v.mean.toFixed(digits)} (${v.low.toFixed(digits)} to ${v.high.toFixed(digits)})`;
+  !v ? "not run" : v.low === v.high ? v.mean.toFixed(digits) : `${v.mean.toFixed(digits)} (${v.low.toFixed(digits)} to ${v.high.toFixed(digits)})`;

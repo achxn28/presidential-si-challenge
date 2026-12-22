@@ -25,6 +25,10 @@ export function worstSwing(run: Run) {
   return best;
 }
 
+/** A region as it reads inside a sentence, "the Midwest" but "Texas". */
+export const inWords = (name: string) =>
+  ["California", "Texas", "New York", "New England"].includes(name) ? name : `the ${name}`;
+
 export const ruleName = (meta: Meta, key: RuleKey) => meta.rules.find((r) => r.key === key)!.name;
 
 const PHRASE: Record<RuleKey, string> = {
@@ -33,6 +37,7 @@ const PHRASE: Record<RuleKey, string> = {
   calmest: "chasing the least-strained grid",
   fixed: "the best fixed rule",
   learned: "CarbonMesh",
+  limited: "CarbonMesh with a ramp limit",
   shared: "sharing plans with rivals",
 };
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);

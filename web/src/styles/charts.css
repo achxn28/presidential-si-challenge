@@ -38,3 +38,8 @@
 .gain-row b { position: absolute; top: 6px; padding-left: 6px; height: 56px; border-left: 2px solid var(--ink); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .gain-row.scale > div { height: 26px; border: 0; }
 .gain-row em { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 15px; color: var(--quiet); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; margin-bottom: 6px; font-size: 15px; color: var(--quiet); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 20px; height: 3px; }
+.legend .dash { height: 0; border-top: 2px dashed var(--ink); }

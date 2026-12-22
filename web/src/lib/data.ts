@@ -1,4 +1,4 @@
-import type { Meta, Policy, Run, RunRequest } from "./types";
+import type { Advice, Meta, PlanRequest, Policy, Run, RunRequest } from "./types";
 
 /**
  * Two sources, one shape. With the Python backend running, any settings can be simulated live.
@@ -17,7 +17,7 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 let source: Promise<Source> | undefined;
 export function findSource(): Promise<Source> {
   source ??= json<{ ok: boolean; trained: boolean }>("/api/health", {
-    signal: AbortSignal.timeout(1500),
+    signal: AbortSignal.timeout(6000),
   }).then(
     (h) => (h.ok && h.trained ? "live" : "recorded"),
     () => "recorded" as const,
@@ -48,14 +48,29 @@ export const loadPolicy = () => once("policy", () => either<Policy>("/api/policy
 export const loadResult = <T,>(name: string) =>
   once(`result-${name}`, () => either<T>(`/api/results/${name}`, `results/${name}`));
 
-export function loadRun(request: RunRequest): Promise<Run> {
-  return once(JSON.stringify(request), async () =>
-    (await findSource()) === "live"
-      ? json<Run>("/api/runs", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(request),
-        })
-      : json<Run>(`${base}/runs/${request.scenario}-${request.rule}-${request.ai_gw}.json`),
+const query = (request: object) =>
+  new URLSearchParams(Object.entries(request).map(([k, v]) => [k, String(v)]));
+
+export const loadRun = (request: RunRequest) =>
+  once(JSON.stringify(request), () =>
+    either<Run>(
+      `/api/runs?${query(request)}`,
+      `runs/${request.scenario}-${request.rule}-${request.ai_gw}`,
+    ),
   );
+
+/** Live, any job can be planned. Recorded advice exists for the example jobs only. */
+export async function loadAdvice(request: PlanRequest, example: string | null): Promise<Advice> {
+  if ((await findSource()) === "recorded") {
+    if (!example) throw new Error("the simulator is offline, so only the examples work");
+    return once(`plan-${example}`, () => json<Advice>(`${base}/plans/${example}.json`));
+  }
+  const response = await fetch("/api/plans", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  if (response.ok) return response.json();
+  const { detail } = await response.json().catch(() => ({ detail: null }));
+  throw new Error(typeof detail === "string" ? detail : `the planner answered ${response.status}`);
 }

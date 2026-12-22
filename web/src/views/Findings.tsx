@@ -1,13 +1,14 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Bars } from "../charts/Bars";
 import { Gains, type Quitting } from "../charts/Gains";
 import { LineChart, type Series } from "../charts/LineChart";
 import { loadResult } from "../lib/data";
 import { useLoaded } from "../lib/loaded";
-import { INK, RULE_COLOR } from "../lib/look";
+import { RULE_COLOR } from "../lib/look";
 import type { Interval, Meta, MetricKey, RuleKey, Summary } from "../lib/types";
 import { Numbers } from "../ui/Numbers";
 import { PageHead, Problem } from "../ui/Page";
+import { Segmented } from "../ui/Segmented";
 
 interface Compare {
   fleets: number;
@@ -18,20 +19,45 @@ interface Sweep {
   levels: number[];
   cases: Summary;
 }
+interface KeepingUp {
+  hindsight_setting: string;
+  gw: number[];
+  monthly: Record<string, number[]>;
+  cases: Record<string, Record<"strain_gwh" | "added_peak_gw" | "bill_per_mwh", Interval>>;
+}
+interface Forecast {
+  levels: number[];
+  methods: Record<string, Record<string, { by_lead: number[]; average: Interval }>>;
+}
+interface Parts {
+  one_rule_settings: Record<string, { sharpness: number; pace: number }>;
+  cases: Summary;
+}
+interface Results {
+  compare: Compare;
+  adoption: Sweep;
+  keeping: KeepingUp;
+  forecast: Forecast;
+  parts: Parts;
+  quitting: Quitting;
+}
 
 const ORDER: RuleKey[] = ["none", "greenest", "calmest", "fixed", "learned", "shared"];
 
-export function Findings({ meta }: { meta: Meta }) {
-  const compare = useLoaded(() => loadResult<Compare>("compare"), "compare");
-  const adoption = useLoaded(() => loadResult<Sweep>("adoption"), "adoption");
-  const growth = useLoaded(() => loadResult<Sweep>("growth"), "growth");
-  const charge = useLoaded(() => loadResult<Sweep>("charge"), "charge");
-  const retune = useLoaded(() => loadResult<{ cases: Summary }>("retune"), "retune");
-  const quitting = useLoaded(() => loadResult<Quitting>("quitting"), "quitting");
-  const all = [compare, adoption, growth, retune, charge, quitting];
-  const error = all.find((x) => x.error)?.error;
-  const ready = all.every((x) => x.value);
+const load = async (): Promise<Results> => {
+  const [compare, adoption, keeping, forecast, parts, quitting] = await Promise.all([
+    loadResult<Compare>("compare"),
+    loadResult<Sweep>("adoption"),
+    loadResult<KeepingUp>("keeping_up"),
+    loadResult<Forecast>("forecast"),
+    loadResult<Parts>("parts"),
+    loadResult<Quitting>("quitting"),
+  ]);
+  return { compare, adoption, keeping, forecast, parts, quitting };
+};
 
+export function Findings({ meta }: { meta: Meta }) {
+  const { value, error } = useLoaded(load, "findings");
   return (
     <main>
       <PageHead title="Shifting AI work helps the grid only when companies don’t all move at once.">
@@ -39,36 +65,18 @@ export function Findings({ meta }: { meta: Meta }) {
         following year, which played no part in training, averaged over simulated sets of 24 companies.
       </PageHead>
       {error && <Problem>Results could not be loaded ({error}).</Problem>}
-      {!error && !ready && <p>Loading results…</p>}
-      {ready && (
-        <Body
-          meta={meta}
-          compare={compare.value!}
-          adoption={adoption.value!}
-          growth={growth.value!}
-          retune={retune.value!}
-          charge={charge.value!}
-          quitting={quitting.value!}
-        />
-      )}
+      {!error && !value && <p>Loading results…</p>}
+      {value && <Body meta={meta} {...value} />}
     </main>
   );
 }
 
 const less = (now: number, before: number) => `${Math.round(100 * (1 - now / before))}%`;
 const more = (now: number, before: number) => `${Math.round(100 * (now / before - 1))}%`;
-const dollars = (v: number) => `$${v.toFixed(0)}`;
+const exact = (v: number): Interval => ({ mean: v, low: v, high: v });
 
-function Body(props: {
-  meta: Meta;
-  compare: Compare;
-  adoption: Sweep;
-  growth: Sweep;
-  retune: { cases: Summary };
-  charge: Sweep;
-  quitting: Quitting;
-}) {
-  const { meta, compare, adoption, growth, retune, charge, quitting } = props;
+function Body({ meta, compare, adoption, keeping, forecast, parts, quitting }: { meta: Meta } & Results) {
+  const [leadGw, setLeadGw] = useState(90);
   const p = compare.policies;
   const name = (key: RuleKey) => meta.rules.find((r) => r.key === key)!.name;
   const lines = (sweep: Sweep, rules: RuleKey[], metric: MetricKey): Series[] =>
@@ -90,13 +98,10 @@ function Body(props: {
     });
   const at = (sweep: Sweep, rule: RuleKey, level: number, metric: MetricKey) =>
     sweep.cases[`${rule}|${level}`][metric].mean;
-  const top = growth.levels.at(-1)!;
-  const tuned = retune.cases[`fixed|${top}`];
-
-  // The fixed rule was retuned at some levels only. At 30 GW its first tuning is the retuned one.
-  const retuned = growth.levels.map((l) =>
-    l === 30 ? growth.cases["fixed|30"].added_peak_gw : retune.cases[`fixed|${l}`]?.added_peak_gw,
-  );
+  const miss = (method: string) => forecast.methods[method][String(leadGw)];
+  const year = (key: string) => keeping.cases[key].bill_per_mwh.mean;
+  const over = (now: number, before: number) =>
+    `${Math.abs(100 * (now / before - 1)).toFixed(0)}% ${now < before ? "less" : "more"}`;
 
   return (
     <>
@@ -161,29 +166,69 @@ function Body(props: {
       </Finding>
 
       <Finding
-        title="The choice of strategy matters more as AI grows"
+        title="Rivals can be predicted from public data"
+        chart={
+          <>
+            <Segmented
+              name="lead-gw"
+              legend="New AI load"
+              value={leadGw}
+              options={forecast.levels.map((l) => ({ value: l, label: `${l} GW` }))}
+              change={setLeadGw}
+            />
+            <LineChart
+              x={miss("public").by_lead.map((_, h) => h)}
+              xName="Hours ahead"
+              xLabel={String}
+              yName="Average miss for one grid, GW"
+              series={[
+                { key: "public", name: "Public forecast", color: RULE_COLOR.none },
+                { key: "remembered", name: "Usual surprise", color: RULE_COLOR.fixed },
+                { key: "predicted", name: "Crowd forecast", color: RULE_COLOR.learned },
+              ].map((s) => ({ ...s, values: miss(s.key).by_lead.map(exact) }))}
+            />
+          </>
+        }
+      >
+        <p>
+          Nobody shares plans, but every company reads the same public forecast and wants the same quiet
+          hours. The crowd forecast learns that pattern. At {leadGw} GW it misses by{" "}
+          {miss("predicted").average.mean.toFixed(1)} GW per grid on average, against{" "}
+          {miss("public").average.mean.toFixed(1)} GW for the public forecast.
+        </p>
+        <p>
+          Simply remembering the usual surprise at each hour gets most of the way, with a miss of{" "}
+          {miss("remembered").average.mean.toFixed(1)} GW.
+        </p>
+      </Finding>
+
+      <Finding
+        title="Learning pays off when conditions change"
         chart={
           <LineChart
-            x={growth.levels}
-            xName="Average new AI load, GW"
-            xLabel={String}
-            yName="New peak, GW above grid records"
+            x={keeping.gw}
+            xName="AI load that month, GW"
+            xLabel={(v) => v.toFixed(0)}
+            yName="What shifted work costs, dollars per MWh"
             series={[
-              ...lines(growth, ["none", "greenest", "calmest", "learned"], "added_peak_gw"),
-              { key: "retuned", name: "Retuned rule", color: INK, values: retuned },
-            ]}
+              { key: "calmest", name: "Least-strained", color: RULE_COLOR.calmest },
+              { key: "asleep", name: "Learning off", color: RULE_COLOR.none },
+              { key: "fixed", name: "Best fixed rule", color: RULE_COLOR.fixed },
+              { key: "learned", name: "CarbonMesh", color: RULE_COLOR.learned },
+            ].map((s) => ({ ...s, values: keeping.monthly[s.key].map(exact) }))}
           />
         }
       >
         <p>
-          At {top} GW of new AI, never shifting work would push grids{" "}
-          {at(growth, "none", top, "added_peak_gw").toFixed(0)} GW past their records. CarbonMesh
-          brings that down to {at(growth, "learned", top, "added_peak_gw").toFixed(0)} GW.
+          AI load triples from 30 to 90 GW during one unseen year, and nobody retunes anything. Over the
+          year CarbonMesh costs {over(year("learned"), year("fixed"))} than the best fixed rule from the
+          start of the year, and {over(year("learned"), year("asleep"))} than the same companies with
+          their learning switched off.
         </p>
         <p>
-          A single rule that a central planner retunes for each level of AI does better still, at{" "}
-          {tuned.added_peak_gw.mean.toFixed(0)} GW, so private learning leaves something on the table
-          at that scale. With any of them, the country would still need new supply.
+          We also tried all twelve fixed settings on that year and kept the cheapest, which no real
+          company could do in advance. It cost ${year("hindsight").toFixed(1)} per MWh, and CarbonMesh cost $
+          {year("learned").toFixed(1)}.
         </p>
       </Finding>
 
@@ -197,46 +242,21 @@ function Body(props: {
         </p>
       </Finding>
 
-      <Finding
-        title="Charging for sudden jumps makes the companies calmer"
-        chart={
-          <LineChart
-            x={charge.levels}
-            xName="Charge, dollars per MW of change"
-            xLabel={dollars}
-            yName="Swing in AI load under CarbonMesh, GW per hour"
-            series={(["worst_swing_gw", "typical_swing_gw"] as const).map((m, i) => ({
-              key: m,
-              name: i ? "Typical" : "Worst",
-              color: i ? RULE_COLOR.learned : RULE_COLOR.fixed,
-              values: charge.levels.map((l) => charge.cases[String(l)][m]),
-            }))}
-          />
-        }
-      >
-        <p>
-          A company’s own bill barely notices a sudden jump in load, so the trained companies still
-          cause some. When we retrained them with a charge of $100 per MW of change, the typical swing
-          fell from {charge.cases["0"].typical_swing_gw.mean.toFixed(1)} to{" "}
-          {charge.cases["100"].typical_swing_gw.mean.toFixed(1)} GW per hour, and strain rose by about
-          1%.
-        </p>
-      </Finding>
-
       <section className="limits">
         <h2>What did not work, and what this cannot show</h2>
         <div>
           <p>
-            <b>Learning did not beat good tuning.</b> A single fixed rule, tuned by someone who can see
-            every company, costs the same (${p.fixed.bill_per_mwh.mean.toFixed(2)} per MWh, against $
-            {p.learned.bill_per_mwh.mean.toFixed(2)}) and has a smaller worst swing (
-            {p.fixed.worst_swing_gw.mean.toFixed(1)} GW per hour, against{" "}
-            {p.learned.worst_swing_gw.mean.toFixed(1)}). CarbonMesh needs no such person, which is its
-            main advantage.
+            <b>On a steady grid, learning does not beat good tuning.</b> When AI load stays at 30 GW, one
+            fixed rule tuned by someone who can see every company costs $
+            {p.fixed.bill_per_mwh.mean.toFixed(2)} per MWh and CarbonMesh costs $
+            {p.learned.bill_per_mwh.mean.toFixed(2)}.
           </p>
           <p>
-            <b>The companies learned less than we expected.</b> Each could act differently in 36
-            situations, and about three quarters of those choices came out the same.
+            <b>One gentle rule for everybody is hard to beat.</b> At 90 GW, making every company use the
+            same gentle setting with the crowd forecast costs $
+            {parts.cases["one_rule|90"].bill_per_mwh.mean.toFixed(1)} per MWh, against $
+            {parts.cases["full|90"].bill_per_mwh.mean.toFixed(1)} when each learns for itself. Somebody
+            would have to enforce it, because each company gains by breaking it.
           </p>
           <p>
             <b>The companies are invented.</b> Their sizes, sites and flexibility are our assumptions.

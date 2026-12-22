@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CrowdWeek } from "../charts/CrowdWeek";
 import { clock, useHour } from "../lib/clock";
 import { loadPolicy, loadResult, loadRun } from "../lib/data";
 import { useLoaded } from "../lib/loaded";
@@ -33,8 +34,8 @@ export function Company({ meta, scenario }: { meta: Meta; scenario: ScenarioKey 
   return (
     <main className="company">
       <PageHead title="A CarbonMesh company decides with public data and its own bills.">
-        It never learns what its 23 rivals plan. It can notice when a region keeps coming in busier
-        than forecast at a certain hour, and treat that as a sign of a crowd.
+        It never learns what its 23 rivals plan. It predicts them, by asking where companies went the
+        last time the public forecast looked like this.
       </PageHead>
       {problem && <Problem>This view could not be loaded ({problem}).</Problem>}
       {!problem && !(policy.value && run.value && tried.value) && <p>Loading what the companies learned…</p>}
@@ -108,8 +109,8 @@ function Inside(props: {
                 <tr>
                   <th scope="col">Its sites</th>
                   <th scope="col">Its load</th>
-                  <th scope="col">Forecast, share of record</th>
-                  <th scope="col">Recent surprise</th>
+                  <th scope="col">Public forecast, share of record</th>
+                  <th scope="col">Crowd forecast adds</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,8 +142,8 @@ function Inside(props: {
             </table>
           </div>
           <p className="fine">
-            “Recent surprise” is how far demand has lately landed above or below forecast at this hour.
-            Rivals show up in it, mixed with ordinary forecast error.
+            The crowd forecast is how far above or below the public forecast this company expected the
+            hour to land, {meta.limits.lead} hours earlier. It mixes rivals with ordinary forecast error.
           </p>
           <p className="fine">
             Rivals’ queues, sites and plans are not in the table because the company cannot see them.
@@ -166,6 +167,8 @@ function Inside(props: {
         </section>
       </div>
 
+      <Crowd meta={meta} run={run} sites={sites.map(({ i }) => i)} />
+
       <section className="block">
         <header>
           <h2>Everything it learned</h2>
@@ -174,6 +177,32 @@ function Inside(props: {
         <Learned policy={policy} learned={learned} situation={situation} />
       </section>
     </>
+  );
+}
+
+/** The forecast every company builds for itself, checked against what happened. */
+function Crowd({ meta, run, sites }: { meta: Meta; run: Run; sites: number[] }) {
+  const size = (r: number) => run.surprise.reduce((sum, row) => sum + Math.abs(row[r]), 0);
+  const [region, pick] = useState(() => sites.reduce((a, b) => (size(b) > size(a) ? b : a)));
+  return (
+    <section className="block">
+      <header>
+        <h2>Its guess about the crowd</h2>
+        <p>
+          The model uses twelve public numbers for each grid and hour, such as how that grid ranks
+          against the others in the forecast. It is corrected every day, using demand anyone can look up.
+        </p>
+        <Segmented
+          name="crowd-region"
+          legend="Grid"
+          hideLegend
+          value={region}
+          options={meta.regions.map((r, i) => ({ value: i, label: r.name }))}
+          change={pick}
+        />
+      </header>
+      <CrowdWeek meta={meta} run={run} region={region} />
+    </section>
   );
 }
 
