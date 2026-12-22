@@ -1,6 +1,6 @@
 """The decision rules being compared. Every rule drives the same engine."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -13,7 +13,9 @@ class Rule:
     pace: float = 1.0  # most of a site's capacity that may be added or dropped per hour
     price_weight: float = 1.0
     carbon_weight: float = 20.0  # dollars per tonne of CO2
-    crowd_memory: bool = False  # correct forecasts using past gaps between actual and forecast
+    # What to do about rivals: "ignore" them, "remember" their average, or "predict" them.
+    crowd: str = "ignore"
+    ramp_limit: float = 1.0  # set by the grid: most load change per hour, share of capacity
     learned: bool = False  # sharpness and pace come from a Q-table
     plan_rounds: int = 0  # >0: operators see each other's plans and react this many times
 
@@ -32,17 +34,23 @@ CALMEST = Rule(
 FIXED = Rule(
     "fixed", "Best fixed rule",
     "One gentler setting for every company, tuned on the training year.",
-    sharpness=5.0, pace=0.25, crowd_memory=True,
+    sharpness=5.0, pace=0.25, crowd="remember",
 )
 LEARNED = Rule(
     "learned", "CarbonMesh",
     "Each company learns from its own bills how strongly to follow the forecast.",
-    crowd_memory=True, learned=True,
+    crowd="predict", learned=True,
 )
 SHARED = Rule(
     "shared", "Shared plans",
     "A reference case: rivals show each other their plans and adjust.",
-    sharpness=6, pace=0.25, crowd_memory=True, plan_rounds=12,
+    sharpness=6, pace=0.25, crowd="remember", plan_rounds=12,
+)
+
+LIMITED = replace(
+    LEARNED, key="limited", name="CarbonMesh + ramp limit",
+    summary="CarbonMesh, plus one grid rule: change load by at most 12% of capacity an hour.",
+    ramp_limit=0.12,
 )
 
 RULES = {r.key: r for r in (NONE, GREENEST, CALMEST, FIXED, LEARNED, SHARED)}

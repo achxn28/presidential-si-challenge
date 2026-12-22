@@ -4,7 +4,6 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-
 from carbonmesh import grid as G
 from carbonmesh import learn
 from carbonmesh.engine import Simulation, simulate

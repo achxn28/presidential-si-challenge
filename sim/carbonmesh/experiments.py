@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 from . import learn
-from .engine import simulate
+from .engine import Simulation, simulate
 from .fleet import make_fleet
 from .grid import TEST, load
 from .metrics import STRAINED
@@ -30,7 +30,8 @@ FLEETS = range(8)
 FEWER = range(4)
 WORKERS = max(1, (os.cpu_count() or 2) - 2)
 GROWTH = (15, 30, 45, 60, 75, 90)
-CHARGES = (0, 10, 30, 100)
+RAMP_LIMIT = 0.12  # share of capacity per hour, picked on year one by `limit`
+LIMITS = (1.0, 0.12, 0.08, 0.05)
 # Four weeks each of summer, winter and spring in the held-out year.
 SEASONS = tuple((load().index(d), 672) for d in
                 ("2025-07-15T00:00", "2026-01-14T00:00", "2026-04-05T00:00"))
@@ -45,7 +46,7 @@ def measure(spec: dict) -> dict:
     fleet = make_fleet(spec["fleet"], **spec.get("fleet_options", {}))
     rule = replace(RULES[spec["rule"]], **spec.get("rule_options", {}))
     agent = None
-    if rule.learned:
+    if rule.learned or rule.crowd == "predict":
         agent = learn.restore(agent_path(spec.get("agent", "base"), spec["fleet"]))
         agent.ignore = tuple(spec.get("ignore", ()))
         if "defector" in spec:
@@ -54,7 +55,8 @@ def measure(spec: dict) -> dict:
     elif "defector" in spec:
         raise ValueError("express fixed rules as agents to test defection")
     start, hours = spec["span"]
-    t = simulate(grid, fleet, rule, start, hours, agent=agent, **spec.get("options", {}))
+    t = simulate(grid, fleet, rule, start, hours, agent=agent,
+                 crowd=agent and agent.crowd, **spec.get("options", {}))
     load_ = grid.demand[start : start + hours] + t.ai
     swing = np.abs(np.diff(t.ai, axis=0))
     return {
@@ -87,13 +89,26 @@ def combine(parts: list[dict]) -> dict[str, float]:
     }
 
 
+def regional(parts: list[dict]) -> np.ndarray:
+    """How far each region went past its record, GW."""
+    return np.maximum(np.max([p["top"] for p in parts], axis=0) - load().record, 0)
+
+
 def run_all(pool, cases: dict, spans, fleets) -> dict:
     """cases: name -> spec without fleet or span. Returns name -> metric -> value per fleet."""
+    return tabulate(run_parts(pool, cases, spans, fleets))
+
+
+def run_parts(pool, cases: dict, spans, fleets) -> dict:
     jobs = [(name, f, s | {"fleet": f, "span": span})
             for name, s in cases.items() for f in fleets for span in spans]
     out: dict = {}
     for (name, f, _), part in zip(jobs, pool.map(measure, [j[2] for j in jobs]), strict=True):
         out.setdefault(name, {}).setdefault(f, []).append(part)
+    return out
+
+
+def tabulate(out: dict) -> dict:
     table = {}
     for name, by_fleet in out.items():
         rows = [combine(parts) for parts in by_fleet.values()]
@@ -150,12 +165,13 @@ def train_missing(pool, cases: dict, fleets) -> None:
 # -- the experiments -----------------------------------------------------------------------
 
 
-def best_fixed(pool, **fleet_options) -> tuple[dict, dict]:
+def best_fixed(pool, **spec) -> tuple[dict, dict]:
     """The cheapest single setting on year one, and the bills of all twelve."""
     spans = [(a, 336) for a, _ in learn.training_blocks(load(), every=5)][::2]
     cases = {
-        f"{s},{p}": {"rule": "fixed", "fleet_options": fleet_options,
-                     "rule_options": {"sharpness": float(s), "pace": float(p)}}
+        f"{s},{p}": {"rule": "fixed"} | spec | {
+            "rule_options": spec.get("rule_options", {}) | {"sharpness": float(s),
+                                                            "pace": float(p)}}
         for s in learn.SHARPNESS for p in learn.PACE
     }
     table = summary(run_all(pool, cases, spans, FEWER))
@@ -206,47 +222,180 @@ def adoption(pool) -> None:
 
 
 def growth(pool) -> None:
-    """E3: more AI on the same grid. The fixed rule stays as tuned at 30 GW."""
+    """E3: more AI on the same grid. `fixed` stays as tuned at 30 GW, `retuned` does not."""
     base(pool)
-    train_missing(pool, {f"gw{g}": {"fleet_options": {"ai_gw": float(g)}}
-                         for g in GROWTH if g != 30}, FEWER)
-    cases = {
-        f"{r}|{g}": {"rule": r, "fleet_options": {"ai_gw": float(g)},
-                     "agent": "base" if g == 30 else f"gw{g}"}
-        for r in ("none", "greenest", "calmest", "fixed", "learned") for g in GROWTH
+    size = {g: {"fleet_options": {"ai_gw": float(g)}} for g in GROWTH}
+    limited = {"options": {"ramp_limit": RAMP_LIMIT}}
+    train_missing(pool, {f"gw{g}": size[g] for g in GROWTH if g != 30}
+                  | {f"gw{g}limited": size[g] | limited for g in GROWTH}, FEWER)
+    settings = {g: best_fixed(pool, **size[g])[0] for g in GROWTH}
+    cases = {}
+    for g in GROWTH:
+        for r in ("none", "greenest", "calmest", "fixed", "shared"):
+            cases[f"{r}|{g}"] = {"rule": r} | size[g]
+        cases[f"retuned|{g}"] = {"rule": "fixed", "rule_options": settings[g]} | size[g]
+        cases[f"learned|{g}"] = {"rule": "learned", "agent": trained_at(g)} | size[g]
+        cases[f"limited|{g}"] = {"rule": "learned", "agent": f"gw{g}limited"} | size[g] | limited
+    found = run_parts(pool, cases, SEASONS, FEWER)
+    table = tabulate(found)
+    write("growth", {
+        "levels": GROWTH, "retuned_settings": settings, "ramp_limit": RAMP_LIMIT,
+        "cases": summary(table), "room": room(table),
+        "past_record_gw": {k: np.mean([regional(p) for p in v.values()], 0).round(2).tolist()
+                           for k, v in found.items()},
+    })
+
+
+def trained_at(gw: int) -> str:
+    return "base" if gw == 30 else f"gw{gw}"
+
+
+def room(table: dict) -> dict:
+    """How much AI causes no more trouble than 30 GW does when nobody shifts work?"""
+    out: dict = {}
+    for metric in ("strain_gwh", "added_peak_gw"):
+        budget = table["none|30"][metric]
+        for r in dict.fromkeys(k.split("|")[0] for k in table):
+            levels = np.array([table[f"{r}|{g}"][metric] for g in GROWTH]).T  # [fleet, level]
+            fits = [float(np.interp(b, y, GROWTH)) for b, y in zip(budget, levels, strict=True)]
+            out.setdefault(metric, {})[r] = interval(fits)
+    return out
+
+
+def _live_through_growth(spec: dict) -> dict:
+    """One fleet lives through the held-out year while its load grows from 30 to 90 GW."""
+    grid, fleet = load(), make_fleet(spec["fleet"], ai_gw=30.0)
+    rule = replace(RULES[spec["rule"]], **spec.get("rule_options", {}))
+    options = spec.get("options", {})
+    start, stop = (grid.index(x) for x in TEST)
+    weeks = (stop - start) // 168
+    agent = None
+    if rule.learned:
+        agent = learn.restore(agent_path(spec["agent"], spec["fleet"]))
+    if spec.get("learning"):
+        learner = learn.Learner(grid, fleet, agent, rule, spec["fleet"], **options)
+        sim, step = learner, learner.step
+    else:
+        sim = Simulation(grid, fleet, rule, agent=agent, crowd=agent and agent.crowd, **options)
+        step = sim.step
+    frozen = agent.crowd.weights.copy() if spec.get("frozen") else None
+    ai, bill, flexible = [], [], []
+    for i, t in enumerate(range(start, start + weeks * 168)):
+        if i and i % 168 == 0:
+            sim.grow(3 ** (1 / (weeks - 1)))
+        if frozen is not None:
+            sim.crowd.weights = frozen
+        hour = step(t)
+        ai.append((hour["firm"] + hour["run"]).sum(0))
+        bill.append(hour["bill"].sum())
+        flexible.append(hour["run"].sum())
+    ai, bill, flexible = np.array(ai), np.array(bill), np.array(flexible)
+    total = grid.demand[start : start + len(ai)] + ai
+    months = [slice(a * 672, (a + 1) * 672) for a in range(len(ai) // 672)]
+    return {
+        "added_peak_gw": float(np.maximum(total.max(0) - grid.record, 0).sum()),
+        "strain_gwh": float(np.maximum(total - STRAINED * grid.record, 0).sum()),
+        "worst_swing_gw": float(np.abs(np.diff(ai, axis=0)).max()),
+        "bill_per_mwh": float(bill.sum() / flexible.sum()),
+        "monthly": [float(bill[m].sum() / flexible[m].sum()) for m in months],
+        "gw": [float(ai[m].sum(1).mean()) for m in months],
     }
-    write("growth", {"levels": GROWTH, "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
 
 
-def retune(pool) -> None:
-    """E3b: a fair fight as AI grows. The fixed rule is tuned again at each level."""
-    settings, cases = {}, {}
-    for g in (60, 90):
-        settings[g], _ = best_fixed(pool, ai_gw=float(g))
-        cases[f"fixed|{g}"] = {"rule": "fixed", "fleet_options": {"ai_gw": float(g)},
-                               "rule_options": settings[g]}
-    write("retune", {"settings": settings,
-                     "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
+def keeping_up(pool) -> None:
+    """E3b: AI load triples during one unseen year. Who copes without being retuned?"""
+    base(pool)
+    limited = {"options": {"ramp_limit": RAMP_LIMIT}}
+    train_missing(pool, {"gw30limited": limited}, FEWER)
+    cases = {
+        "learned": {"rule": "learned", "agent": "base", "learning": True},
+        "limited": {"rule": "learned", "agent": "gw30limited", "learning": True} | limited,
+        "asleep": {"rule": "learned", "agent": "base", "frozen": True},
+        "shared": {"rule": "shared"},
+    } | {r: {"rule": r} for r in ("none", "greenest", "calmest", "fixed")} | {
+        f"setting {s:g},{p:g}": {"rule": "fixed",
+                                 "rule_options": {"sharpness": float(s), "pace": float(p)}}
+        for s in learn.SHARPNESS for p in learn.PACE
+    }
+    jobs = [(name, s | {"fleet": f}) for name, s in cases.items() for f in FEWER]
+    out: dict = {}
+    for (name, _), row in zip(jobs, pool.map(_live_through_growth, [j[1] for j in jobs]),
+                              strict=True):
+        out.setdefault(name, []).append(row)
+    cost = lambda name: np.mean([row["bill_per_mwh"] for row in out[name]])
+    best = min((k for k in out if k.startswith("setting")), key=cost)
+    out["hindsight"] = out[best]
+    keep = {k: v for k, v in out.items() if not k.startswith("setting")}
+    write("keeping_up", {
+        "hindsight_setting": best.removeprefix("setting "),
+        "gw": np.mean([row["gw"] for row in out["none"]], 0).tolist(),
+        "monthly": {k: np.mean([row["monthly"] for row in v], 0).tolist()
+                    for k, v in keep.items()},
+        "cases": {k: {m: interval([row[m] for row in v]) for m in
+                      ("added_peak_gw", "strain_gwh", "worst_swing_gw", "bill_per_mwh")}
+                  for k, v in keep.items()},
+    })
+
+
+def _forecast_error(spec: dict) -> np.ndarray:
+    """Mean absolute error in GW by method and hours ahead, [3, 24]."""
+    grid, fleet = load(), make_fleet(spec["fleet"], ai_gw=float(spec["gw"]))
+    agent = learn.restore(agent_path(trained_at(spec["gw"]), spec["fleet"]))
+    t = simulate(grid, fleet, LEARNED, *spec["span"], agent=agent, crowd=agent.crowd)
+    out = np.zeros((3, 24))
+    for lead in range(24):
+        real = t.surprise[lead:]
+        for i, guess in enumerate((0, t.remembered[: len(real), lead],
+                                   t.expected[: len(real), lead])):
+            out[i, lead] = np.abs(real - guess).mean()
+    return out
+
+
+def forecast(pool) -> None:
+    """E4: does the crowd forecast predict real demand better than simpler guesses?"""
+    levels = (30, 90)
+    base(pool)
+    train_missing(pool, {"gw90": {"fleet_options": {"ai_gw": 90.0}}}, FEWER)
+    jobs = [{"gw": g, "fleet": f, "span": s} for g in levels for f in FEWER for s in SEASONS]
+    errors = np.array(list(pool.map(_forecast_error, jobs)))
+    errors = errors.reshape(len(levels), len(FEWER), len(SEASONS), 3, 24).mean(2)
+    write("forecast", {"levels": levels, "methods": {
+        name: {str(g): {"by_lead": errors[i, :, m].mean(0).tolist(),
+                        "average": interval(errors[i, :, m].mean(1).tolist())}
+               for i, g in enumerate(levels)}
+        for m, name in enumerate(("public", "remembered", "predicted"))
+    }})
 
 
 def parts(pool) -> None:
-    """E4: remove one piece of CarbonMesh at a time."""
+    """E5: remove one piece of CarbonMesh at a time."""
     base(pool)
-    cases = {
-        "no_crowd_memory": {"rule_options": {"crowd_memory": False}},
+    pieces = {
+        "ignore_crowd": {"rule_options": {"crowd": "ignore"}},
+        "remember_crowd": {"rule_options": {"crowd": "remember"}},
         "blind_to_crowd": {"ignore": ["crowd"]},
         "blind_to_temptation": {"ignore": ["temptation"]},
         "blind_to_time": {"ignore": ["time"]},
     }
-    train_missing(pool, cases, FEWER)
-    runs = {"full": {"rule": "learned"}} | {
-        k: s | {"rule": "learned", "agent": k} for k, s in cases.items()
-    }
-    write("parts", {"cases": summary(run_all(pool, runs, SEASONS, FEWER))})
+    big = {"fleet_options": {"ai_gw": 90.0}}
+    train_missing(pool, pieces | {"gw90": big} | {
+        f"gw90{k}": pieces[k] | big for k in ("ignore_crowd", "remember_crowd")}, FEWER)
+    runs = {"full|30": {"rule": "learned"}, "full|90": {"rule": "learned", "agent": "gw90"} | big}
+    runs |= {f"{k}|30": s | {"rule": "learned", "agent": k} for k, s in pieces.items()}
+    runs |= {f"{k}|90": pieces[k] | big | {"rule": "learned", "agent": f"gw90{k}"}
+             for k in ("ignore_crowd", "remember_crowd")}
+    # The opposite cut: keep the forecast, replace private learning with one tuned rule.
+    settings = {}
+    for g, agent, spec in ((30, "base", {}), (90, "gw90", big)):
+        rule = {"rule": "fixed", "agent": agent, "rule_options": {"crowd": "predict"}} | spec
+        settings[g], _ = best_fixed(pool, **rule)
+        runs[f"one_rule|{g}"] = rule | {"rule_options": settings[g] | {"crowd": "predict"}}
+    write("parts", {"one_rule_settings": settings,
+                    "cases": summary(run_all(pool, runs, SEASONS, FEWER))})
 
 
 def assumptions(pool) -> None:
-    """E5: do the conclusions survive different assumptions?"""
+    """E6: do the conclusions survive different assumptions?"""
     base(pool)
     worlds = {
         "default": {},
@@ -264,28 +413,37 @@ def assumptions(pool) -> None:
                           "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
 
 
-def charge(pool) -> None:
-    """E6: what a grid operator could do. Learners are retrained under each swing charge."""
+def limit(pool) -> None:
+    """E7: what a grid operator could do. Companies retrain under each limit on ramping."""
     base(pool)
-    train_missing(pool, {f"charge{c}": {"options": {"swing_cost": float(c)}}
-                         for c in CHARGES if c != 10}, FEWER)
-    cases = {str(c): {"rule": "learned", "agent": "base" if c == 10 else f"charge{c}",
-                      "options": {"swing_cost": float(c)}} for c in CHARGES}
-    write("charge", {"levels": CHARGES, "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
+    levels = (30, 90)
+    spec = {(g, x): {"fleet_options": {"ai_gw": float(g)}, "options": {"ramp_limit": x}}
+            for g in levels for x in LIMITS}
+    label = lambda g, x: (trained_at(g) if x == 1 else f"gw{g}limited" if x == RAMP_LIMIT
+                          else f"gw{g}limit{x}")
+    train_missing(pool, {label(*k): s for k, s in spec.items()}, FEWER)
+    cases = {f"{x}|{g}": s | {"rule": "learned", "agent": label(g, x)}
+             for (g, x), s in spec.items()}
+    year_one = [(a, 336) for a, _ in learn.training_blocks(load(), every=5)][::2]
+    first = summary(run_all(pool, cases, year_one, FEWER))
+    pick = min(LIMITS, key=lambda x: first[f"{x}|90"]["bill_per_mwh"]["mean"])
+    if pick != RAMP_LIMIT:
+        print(f"NOTE: year one prefers a ramp limit of {pick}")
+    write("limit", {"levels": LIMITS, "picked_on_year_one": pick,
+                    "cases": summary(run_all(pool, cases, SEASONS, FEWER))})
 
 
 def quitting(pool) -> None:
-    """E7: can one operator cut its own bill by abandoning what everyone else does?"""
+    """E8: can one operator cut its own bill by abandoning what everyone else does?"""
     base(pool)
     actions = learn.ACTIONS
     who = (0, 4, 8, 14, 23)  # from the largest operator to the smallest
     gentle = actions.index((1, 0))
-    cuts = learn.restore(agent_path("base", 0)).cuts
-    shape = (24, learn.STATES, len(actions))
     for f in range(2):
-        q = np.zeros(shape)
-        q[:, :, gentle] = 1
-        learn.save(agent_path("gentle", f), learn.Agent(q, cuts), np.zeros(1))
+        agent = learn.restore(agent_path("base", f))
+        agent.q = np.zeros_like(agent.q)
+        agent.q[:, :, gentle] = 1
+        learn.save(agent_path("gentle", f), agent, np.zeros(1))
     jobs = [
         {"rule": "learned", "agent": a, "fleet": f, "span": span}
         | ({} if d is None else {"defector": d})
@@ -313,7 +471,8 @@ def quitting(pool) -> None:
 
 
 EXPERIMENTS = {f.__name__: f for f in
-               (tune, base, compare, adoption, growth, retune, parts, assumptions, charge, quitting)}
+               (tune, base, compare, adoption, growth, keeping_up, forecast, parts, assumptions,
+                limit, quitting)}
 
 
 def main() -> None:
