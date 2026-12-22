@@ -184,8 +184,9 @@ export function ControlRoom(props: {
       )}
       {!live && (
         <p className="fine">
-          This page is showing recorded runs. With the Python backend running, you can also change how
-          many companies shift work and how much of it can wait.
+          This page is showing recorded runs. If you{" "}
+          <a href="https://github.com/achxn28/presidential-si-challenge#run-it">run the simulator yourself</a>, you
+          can also change how many companies shift work and how much of it can wait.
         </p>
       )}
     </main>

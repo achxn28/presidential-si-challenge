@@ -32,6 +32,20 @@ pnpm --dir web dev
 
 The interface also works with no backend. It then shows recorded runs, and the two sliders are hidden. API documentation is at http://localhost:8000/docs.
 
+## Put it online
+
+The interface can be hosted on [Vercel](https://vercel.com) as a plain website. Judges then open a link and install nothing. Hosted this way it has no backend, so it shows the recorded runs without the two sliders.
+
+From this folder, on a computer signed in to Vercel (`vercel login`):
+
+```bash
+vercel --cwd web --prod
+```
+
+The first time, it asks a few questions. Name the project `carbonmesh`, answer no if it offers to connect the Git repository, and keep every other default. Later runs of the same command update the site.
+
+To have the site update itself whenever `main` changes, the owner of this GitHub repository has to import it at [vercel.com/new](https://vercel.com/new) and set **Root Directory** to `web`. Vercel does not let a collaborator connect someone else's personal repository.
+
 ## What we found
 
 Results are from July 2025 to June 2026, a year the companies never trained on, with 30 GW of new AI load.
@@ -45,7 +59,7 @@ Results are from July 2025 to June 2026, a year the companies never trained on, 
 | **CarbonMesh** | 5.2 | 5.3 | 1.6 | 5.3 | 310 |
 | Shared plans (unrealistic reference) | 5.2 | 5.3 | 1.4 | 3.0 | 309 |
 
-A grid's record is its highest hourly demand in the two years of data. Strain is energy drawn above 90% of that record.
+A grid's record is its highest hourly demand in the two years of data. Strain is energy drawn above 90% of that record. Typical swing is the average hourly change in AI load added up over all nine grids, and worst swing is the largest change on any one grid.
 
 - Chasing the greenest grid strains it more than doing nothing.
 - CarbonMesh comes within 2% of the cost of a version where companies share all their plans.

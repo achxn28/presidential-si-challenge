@@ -74,8 +74,7 @@ export function App() {
       {meta.error && (
         <main>
           <Problem>
-            Nothing to show yet ({meta.error}). Start the backend, or run{" "}
-            <code>python -m carbonmesh.export</code>, then reload.
+            The data did not load ({meta.error}). Check your connection and reload the page.
           </Problem>
         </main>
       )}

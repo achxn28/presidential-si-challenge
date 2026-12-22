@@ -8,7 +8,8 @@ Say everything in your own words. The notes say what each shot has to get across
 
 1. Start the backend and the site (see the [README](../README.md)), and open the site full screen at 1920 × 1080.
 2. Open each link below in its own tab, in order. Every link sets the week, both strategies and the hour.
-3. Press Play once in each tab to check it moves smoothly.
+3. Record from your own computer, even if the site is online. The hosted copy has no sliders, and the fourth shot needs one.
+4. Press Play once in each tab to check it moves smoothly.
 
 ## Shots
 
