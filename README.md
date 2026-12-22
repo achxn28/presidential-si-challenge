@@ -2,7 +2,15 @@
 
 **Can rival AI companies, who cannot see each other's plans, ease the strain on the power grid without stampeding it?**
 
-CarbonMesh is a simulation of 24 competing AI companies on nine real U.S. power grids. Each company has some work that can wait or move, and learns from its own bills how strongly to follow the public forecast. You can replay a real week on two maps side by side and see what each strategy does to the grid.
+CarbonMesh is a simulation of 24 competing AI companies on nine real U.S. power grids, and a tool built on top of it. Each company has some work that can wait or move. It predicts where its rivals will go from public data alone, and learns from its own bills how to respond.
+
+| Page | Who it is for | What it answers |
+|---|---|---|
+| Control room | everyone | What does each strategy do to the grid in a real week? |
+| Plan a job | an AI company | When and where should this job run? |
+| Room for AI | a grid planner | How much AI can this grid take, and where would it fail first? |
+| Inside a company | anyone who asks "how does it decide?" | What did it know, what did it guess, what did it do? |
+| Findings | a skeptic | What was tested, and what did not work? |
 
 **Try it at [carbonmesh.vercel.app](https://carbonmesh.vercel.app).**
 
@@ -32,34 +40,24 @@ In a second terminal, start the interface, then open http://localhost:5173:
 pnpm --dir web dev
 ```
 
-The interface also works with no backend. It then shows recorded runs, and the two sliders are hidden. API documentation is at http://localhost:8000/docs.
+Pages open from recorded results, so the interface also works with no backend. The backend runs everything that was not recorded, which means other slider positions and other jobs. Its documentation is at http://localhost:8000/api/docs.
 
 ## Put it online
 
-The site at [carbonmesh.vercel.app](https://carbonmesh.vercel.app) is the interface alone, hosted on [Vercel](https://vercel.com). It has no backend, so it shows the recorded runs without the two sliders.
-
-It does not update by itself. After changing the interface, run this from the project folder on the computer that first deployed it:
+The site and the backend are one [Vercel](https://vercel.com) project, set up by [vercel.json](vercel.json). Deploy both from the project folder:
 
 ```bash
-vercel --cwd web --prod
+vercel --prod --scope novus-projects-7a09b77c
 ```
 
-From another computer, sign in with `vercel login` first and choose the existing `carbonmesh` project when asked.
-
-To have it update whenever `main` changes, the owner of this GitHub repository has to import it at [vercel.com/new](https://vercel.com/new) and set **Root Directory** to `web`. Vercel does not let a collaborator connect someone else's personal repository.
+The first time, it asks which project to use. Choose the existing one, `carbonmesh`, and keep the settings it finds. After that, run the same command whenever something changes, because the site does not follow GitHub. For automatic updates, the owner of this repository has to import it at [vercel.com/new](https://vercel.com/new). Vercel does not let a collaborator connect someone else's personal repository.
 
 ## What we found
 
 Results are from July 2025 to June 2026, a year the companies never trained on, with 30 GW of new AI load.
 
-| Strategy | Grid strain, TWh | New peak, GW | Typical swing, GW/h | Worst swing, GW/h | Carbon, kg/MWh |
-|---|---|---|---|---|---|
-| No shifting | 9.6 | 17.6 | 0.6 | 0.2 | 316 |
-| Everyone chases the greenest grid | 11.0 | 17.6 | 4.8 | 8.4 | 288 |
-| Everyone chases the least-strained grid | 5.3 | 5.5 | 3.4 | 7.7 | 300 |
-| Best fixed rule, tuned centrally | 5.2 | 5.3 | 1.8 | 3.4 | 310 |
-| **CarbonMesh** | 5.2 | 5.3 | 1.6 | 5.3 | 310 |
-| Shared plans (unrealistic reference) | 5.2 | 5.3 | 1.4 | 3.0 | 309 |
+<!-- results:short -->
+<!-- end -->
 
 A grid's record is its highest hourly demand in the two years of data. Strain is energy drawn above 90% of that record. Typical swing is the average hourly change in AI load added up over all nine grids, and worst swing is the largest change on any one grid.
 

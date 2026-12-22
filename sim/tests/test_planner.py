@@ -48,6 +48,12 @@ def test_plans_do_not_depend_on_what_happens_next():
         assert a["real_cost"] != b["real_cost"]
 
 
+@pytest.mark.parametrize("seed", range(4))
+def test_advice_never_looks_worse_than_running_now(seed):
+    plans = advise(seed=seed)
+    assert plans["learned"]["forecast_cost"] <= plans["now"]["forecast_cost"]
+
+
 def test_a_job_that_exactly_fills_its_time_runs_flat_out():
     job = replace(JOB, sites=(2,), energy_gwh=9.0)
     assert job.fits and not replace(job, energy_gwh=9.1).fits

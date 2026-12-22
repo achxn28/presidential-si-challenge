@@ -102,6 +102,7 @@ export interface Advice {
   real_share: number[][];
   crowd: number[][];
   sharpness: number;
+  run_now: boolean;
   plans: Record<PlanKey, JobPlan>;
 }
 export interface Policy {

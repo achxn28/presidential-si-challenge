@@ -111,14 +111,20 @@ def make_plans(job: Job, now: Moment, agent: learn.Agent, average_gw: np.ndarray
         "greenest": _fill(carbon, allowed, job.site_limit_gw, job.energy_gwh),
         "learned": _spread(pull, job.site_limit_gw, job.energy_gwh),
     }
+    judged = {k: _judge(k, p, job, now, expected, carbon) for k, p in plans.items()}
+    # Shifting has to look worth it. On a calm day the best advice is to get on with the job.
+    run_now = judged["now"]["forecast_cost"] <= judged["learned"]["forecast_cost"]
+    if run_now:
+        judged["learned"] = judged["now"] | {"key": "learned"}
     return {
+        "run_now": run_now,
         "company": company,
         "sharpness": float(sharpness[company]),
         "expected_share": expected / grid.record,
         "public_share": public / grid.record,
         "crowd": now.crowd,
         "real_share": now.real_load / grid.record,
-        "plans": {k: _judge(k, p, job, now, expected, carbon) for k, p in plans.items()},
+        "plans": judged,
     }
 
 

@@ -48,8 +48,8 @@ SHARED = Rule(
 )
 
 LIMITED = replace(
-    LEARNED, key="limited", name="CarbonMesh + ramp limit",
-    summary="CarbonMesh, plus one grid rule: change load by at most 12% of capacity an hour.",
+    LEARNED, key="limited", name="CarbonMesh + limit",
+    summary="CarbonMesh, plus one grid rule. Shifted work may ramp by at most 12% of capacity an hour.",
     ramp_limit=0.12,
 )
 

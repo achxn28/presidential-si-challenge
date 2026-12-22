@@ -172,7 +172,9 @@ function Answer({ meta, advice }: { meta: Meta; advice: Advice }) {
   return (
     <div className="answer">
       <h2>
-        {regions.length === 1
+        {advice.run_now
+          ? `Run it now, in ${name(home)}. Shifting it would not save anything.`
+          : regions.length === 1
           ? `Keep it in ${name(first.key)} and spread it over the quieter hours.`
           : first.key === home
             ? `Keep ${percent(first.share)} in ${name(home)} and send the rest away.`
