@@ -65,7 +65,7 @@ def keeping_up() -> str:
     name = NAME | {"asleep": "CarbonMesh, all learning off",
                    "hindsight": f"Best of 12 fixed settings, chosen afterwards "
                                 f"({data['hindsight_setting']})"}
-    months = [0, 6, 12]
+    months = [0, 6, 11]
     return ("**E3b. AI load grows from 30 to 90 GW during the held-out year, 4 fleets: bill**\n\n"
             + table(["Policy", "Whole year", *(f"Month at {data['gw'][m]:.0f} GW" for m in months)],
                     [[name[k], span(v["bill_per_mwh"], 1),

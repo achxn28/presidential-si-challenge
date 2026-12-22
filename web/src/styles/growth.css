@@ -6,9 +6,13 @@
 .fits td { text-align: right; white-space: nowrap; }
 .fits b { font: 600 27px/1 var(--narrow); }
 
-.past { border-collapse: collapse; width: 100%; min-width: 660px; font-variant-numeric: tabular-nums; }
+/* Fixed columns keep every bar in the table on one scale. */
+.past { table-layout: fixed; border-collapse: collapse; width: 100%; min-width: 760px; font-variant-numeric: tabular-nums; }
 .past :is(th, td) { text-align: left; font-weight: 400; padding: 8px 20px 8px 0; border-bottom: 1px solid var(--line); }
 .past thead th { font-size: 15px; color: var(--quiet); }
+.past th:first-child { width: 150px; }
+.past.plain { min-width: 660px; }
+.past.plain th:first-child { width: 34%; }
 .past tbody th { font-weight: 600; white-space: nowrap; }
 .past small { font-weight: 400; font-size: 15px; color: var(--quiet); }
 .past td span { display: inline-block; vertical-align: -1px; width: calc(100% - 52px); height: 14px; margin-right: 10px; }

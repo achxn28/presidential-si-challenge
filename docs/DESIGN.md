@@ -345,7 +345,7 @@ Average carbon intensity is an accounting measure. It does not say how many emis
 
 | ID | Command | Question | Varies |
 |---|---|---|---|
-| E1 | `compare` | Which policy is best over a full unseen year? | six policies × 8 fleets |
+| E1 | `compare` | Which policy is best over a full unseen year? | seven policies × 8 fleets |
 | E2 | `adoption` | What happens as more operators use the same rule? | adoption 0 to 100% |
 | E3 | `growth` | How much AI fits before the grid is as strained as it is with 30 GW unshifted? | 15 to 90 GW, companies retrained and the fixed rule retuned at each level |
 | E3b | `keeping_up` | Who copes when AI load triples and nobody retunes anything? | learning on or off, all 12 fixed settings |
@@ -372,32 +372,36 @@ NOTE:compare
 <!-- results:growth -->
 <!-- end -->
 
-NOTE:growth
+CarbonMesh has a lower bill than the retuned fixed rule from 30 GW up, but from 45 GW up it adds a larger peak. The ramp limit costs about 2% more at 30 GW and saves money from 60 GW up, when companies moving at full pace start to hurt each other.
+
+"Room for AI" uses straight-line interpolation between the tested levels. The strain measure barely separates the good policies (48.4 to 49.2 GW). The peak measure separates them more, and there CarbonMesh alone comes behind both fixed rules.
 
 <!-- results:keeping_up -->
 <!-- end -->
 
-NOTE:keeping_up
+This is the strongest case for learning. The start-of-year fixed rule falls behind as load grows, and so do the same trained companies once their learning is frozen. The best fixed setting chosen with hindsight still costs more over the year than companies that kept learning. The frozen companies show that the benefit comes from continuing to learn, since their starting tables are identical. The ramp limit makes almost no difference to the bill here, but it cuts the worst swing from 13.9 to 8.2 GW.
 
 <!-- results:forecast -->
 <!-- end -->
 
-NOTE:forecast
+Most of the gain comes from remembering the usual surprise for each region and hour. Regression on public inputs removes a further 9% of the miss. The surprise includes ordinary forecast error by the grid operator as well as rivals, so not all of this is crowd prediction.
 
 <!-- results:parts -->
 <!-- end -->
 
-NOTE:parts
+The crowd forecast is the part that matters. Without it the bill rises 5% at 30 GW and 14% at 90 GW. The three state features make almost no difference at 30 GW, so a simpler learner would do as well there.
+
+The last row keeps the forecast and replaces private learning with one setting for everybody, tuned on year one. It is cheaper at both levels, by 0.7% and 7%, with a far smaller worst swing. That is the price of leaving each company to look after itself: at 90 GW each one moves faster than is good for the group. A ramp limit recovers about half of the gap (90.4).
 
 <!-- results:assumptions -->
 <!-- end -->
 
-NOTE:assumptions
+The order of the policies is the same in all five worlds. CarbonMesh costs 0.3% to 2.6% less than the best fixed rule each time, and the margin grows with the penalty for crowding. The companies retrained in each world, while the fixed rule kept the setting tuned in the default one. The fixed rule keeps the smaller worst swing in every world. Chasing the greenest grid costs more than not shifting in all five.
 
 <!-- results:limit -->
 <!-- end -->
 
-NOTE:limit
+A limit of 12% of capacity per hour was the cheapest on year one at 90 GW, and it is what the tool calls "CarbonMesh + limit". It cuts the worst swing by two thirds at 30 GW and by half at 90 GW. At 30 GW the companies pay 1.6% more for that, and at 90 GW they pay 3.5% less. Tighter limits calm swings further, but they leave too little room to avoid bad hours, so strain rises.
 
 <!-- results:quitting -->
 <!-- end -->
@@ -407,7 +411,7 @@ NOTE:quitting
 <!-- results:planning -->
 <!-- end -->
 
-NOTE:planning
+The planner pays off in expensive hours. When nothing is to be gained it says to run the job at once, which is why "cheaper" and "dearer" do not add up to 100%. Before that check existed, 54% of its plans came out slightly dearer than running at once. We found the problem in this test, then designed the check using training-year weeks and reran the test once. Costs are judged with rivals' schedules held as they happened, so a planned job does not change what others do.
 
 ## 10. Verification
 
@@ -475,7 +479,7 @@ Interactive documentation is at `/api/docs`.
 
 ### 11.4 The job planner
 
-The planner stands at one hour of a replayed week and sees what a company would have seen then: the public forecast, yesterday's power mix and the crowd forecast. It borrows the learned strategy of the trained company closest in size, and spreads the job over slots by the same scoring as section 5.1, within the job's own power limit and deadline. If that is not expected to cost less than running at home at once, the advice is to run at once. We added this check after the planner kept moving work for nothing on calm days of the training year. Two simple alternatives are planned beside it, running at home at once and chasing the greenest hours. All three are then billed at the load that really followed. A test changes the future and checks that no plan moves.
+The planner stands at one hour of a replayed week and sees what a company would have seen then: the public forecast, yesterday's power mix and the crowd forecast. It borrows the learned strategy of the trained company closest in size, and spreads the job over slots by the same scoring as section 5.1, within the job's own power limit and deadline. If that is not expected to cost less than running at home at once, the advice is to run at once. We added this check after E9 showed the planner moving work for nothing on calm days, and confirmed it on the training year. Two simple alternatives are planned beside it, running at home at once and chasing the greenest hours. All three are then billed at the load that really followed. A test changes the future and checks that no plan moves.
 
 ### 11.5 Hosting
 

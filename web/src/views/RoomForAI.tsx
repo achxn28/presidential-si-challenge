@@ -98,9 +98,6 @@ function Body({ meta, growth, limit }: { meta: Meta; growth: Growth; limit: Limi
               })}
             </tbody>
           </table>
-          <p className="fine">
-            A strategy below 30 GW makes matters worse than not shifting at all.
-          </p>
         </div>
         <LineChart
           x={growth.levels}
@@ -182,7 +179,7 @@ function RampLimit({ limit, chosen }: { limit: Limit; chosen: number }) {
         <h2>One rule a grid operator could set</h2>
         <p>
           A ramp limit caps how much of a data center’s capacity its shifted work may add or drop in one
-          hour. An operator can write it into a connection agreement and check it from the meter, without
+          hour. An operator could write it into a connection agreement and check it from the meter, without
           seeing anyone’s plans. Companies retrained under each limit.
         </p>
         <Segmented

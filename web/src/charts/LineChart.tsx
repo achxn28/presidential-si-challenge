@@ -83,7 +83,7 @@ export function LineChart(props: {
           {mark && (
             <>
               <line x1={pad.left} x2={width - pad.right} y1={sy(mark.y)} y2={sy(mark.y)} className="record" />
-              <text x={pad.left + 6} y={sy(mark.y) - 7}>{mark.label}</text>
+              <text x={width - pad.right - 4} y={sy(mark.y) + 17} textAnchor="end">{mark.label}</text>
             </>
           )}
           <text x={(pad.left + width - pad.right) / 2} y={height - 5} textAnchor="middle">{xName}</text>
