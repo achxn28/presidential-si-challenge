@@ -1,227 +1,242 @@
 # CarbonMesh
-## Adaptive decentralized scheduling for energy-efficient AI infrastructure
 
-**2027 Presidential SI Challenge | High School Trailblazer Track**
+## Can rival AI companies ease the strain on the power grid without stampeding it?
 
-**Andrew Chin · Tahmid Islam · Alex Wang**
+**2027 Presidential SI Challenge, High School Trailblazer Track**
 
 Stuyvesant High School, New York, NY
 
-- Andrew Chin — Grade 12
-- Tahmid Islam — Grade [TBD]
-- Alex Wang — Grade [TBD]
-
-**Team leader:** [TBD: registered supervising adult, school or organization]
-
-**Presentation video:** [TBD: password-free link, maximum four minutes]
-
-**Working draft | December 21, 2026**
-
-[ASSUMPTION] marks proposed design choices or unconfirmed parameters. [TBD] marks information awaiting confirmation. [HYPOTHESIS] marks predictions to test. [NOT YET COMPLETED] marks work or evidence not yet produced. Trailblazer eligibility remains subject to establishing novelty.
-
-<!-- page -->
-# 2. Summary
-
-**Research question:** Can geographically distributed AI computing nodes learn when to execute, defer, offload, or request fresh information about jobs and peers in order to reduce energy consumption or operational emissions while maintaining service reliability?
-
-U.S. data centers consumed an estimated 176 TWh of electricity in 2023, or 4.4% of national electricity use. Lawrence Berkeley National Laboratory projects a scenario range of 325–580 TWh in 2028 [1]. These figures cover all data centers, not AI alone. As AI demand expands, the computing infrastructure supporting it must balance electricity use, carbon emissions, and service performance.
-
-CarbonMesh proposes a decentralized scheduler in which regional nodes independently make computing decisions from local state and imperfect information about peers. Rather than continuously synchronizing every node, the scheduler learns when requesting newer information is worth its communication, processing, and waiting costs.
-
-NetLogo will be the experimental environment: computing nodes, job queues, electricity regions and network links interact over simulated time. A reinforcement learning policy will choose job placement and refresh actions. The team will compare its behavior against conventional, carbon-aware and decentralized scheduling baselines on identical workloads, measuring energy, emissions, latency and deadline violations.
-
-[HYPOTHESIS] Adaptive coordination can improve the energy or emissions trade-off in networks with changing workloads and outdated peer information. It may confer no advantage when communication is inexpensive, grid carbon intensity is uniform or the system is saturated.
-
-**Potential impact:** Cloud operators and research computing networks could use the resulting policy and simulation methodology to identify when geographical workload shifting is worthwhile and when local execution is more efficient. Nationwide benefits would depend on further validation and adoption.
-
-[NOT YET COMPLETED] CarbonMesh is a proposed system. The team has not yet demonstrated its novelty, trained the policy, measured performance, or established real-world savings. The proposal will be revised with verified team contributions and experimental evidence.
-
-<!-- page -->
-# 3. The objective
-
-## A national infrastructure challenge
-
-Berkeley Lab estimates that data centers could account for 6.7–12% of U.S. electricity consumption in 2028 under its modeled scenarios [1]. Energy-efficient computing matters to operators, electricity systems, communities hosting infrastructure, and users who depend on reliable AI services.
-
-Scheduling provides a potential intervention without requiring new hardware. An interactive inference request must return promptly; an offline batch job may tolerate delay. Electricity generation mix also varies across regions and time [2,3]. However, a cleaner destination is not necessarily more energy-efficient: moving work can increase electricity use through transfers, queue congestion, or less efficient hardware even while reducing emissions.
-
-## Questions to investigate
-
-| Research question | Testable expectation [HYPOTHESIS] |
+| Team member | Grade |
 |---|---|
-| Can delaying nonurgent jobs reduce emissions? | Flexible deadlines enable execution in lower-intensity hours. |
-| When does offloading consume more energy than it saves? | Transfer overhead, inefficient hardware and congestion can erase savings. |
-| Can decentralized scheduling compete with centralized control? | Local decisions may tolerate stale information better in some conditions, though centralized methods may win elsewhere. |
-| When is coordination worth its cost? | A learned refresh policy may outperform fixed intervals and simple age thresholds. |
-| What performance trade-offs arise? | Benefits may diminish as deadlines tighten and utilization increases. |
+| Andrew Chin | 12 |
+| Tahmid Islam | <span class="todo">[grade]</span> |
+| Alex Wang | <span class="todo">[grade]</span> |
 
-[ASSUMPTION] The target is a network of cooperating, authorized computing facilities executing compatible jobs. No claims are made about anonymous device networks or unrestricted public cloud transfers.
+**Team Leader:** <span class="todo">[name of the registered adult, and their school or community group]</span>
 
-The goal is to characterize the conditions in which decentralization and adaptive communication help—not to assume they always do.
+**Presentation video:** <span class="todo">[password-free link, four minutes at most]</span>
+
+**Try the tool:** [carbonmesh.vercel.app](https://carbonmesh.vercel.app)
+
+**Code and data:** [github.com/achxn28/presidential-si-challenge](https://github.com/achxn28/presidential-si-challenge)
 
 <!-- page -->
-# 4. The solution
-## 4.1 Agent-based simulation
+# Summary
 
-NetLogo is the core test environment, not a visualization layer. Individual nodes accept, reject, queue, defer and transfer jobs using independently maintained state. The aggregate network behavior emerges from these interactions.
+AI data centers are becoming one of the largest new loads on the American power grid. Berkeley Lab estimates that U.S. data centers used 176 TWh in 2023 and could use 325 to 580 TWh in 2028 [1]. Part of the answer may be flexibility, because some AI work, such as training a model, can wait a few hours or run in another state. If data centers keep that work out of strained hours, the grid can serve more of them.
 
-<!-- diagram:architecture -->
+The difficulty is that the companies are rivals. They all see the same public forecast, and none of them will tell the others its plans, so they can easily all pick the same "good" hour and turn it into a bad one.
 
-| Entity | Model state |
+**CarbonMesh** asks whether rival companies can learn, separately, to use their flexibility without crowding each other. We built a simulation of 24 competing AI companies on nine real U.S. grids, using two years of federal hourly data. Each company improves its own strategy with Q-learning, using only its own records and public data.
+
+We trained on the first year and tested on the second. With 30 GW of new AI load:
+
+- **Chasing the greenest grid backfires.** When every company does it, the grid is under 15% *more* strain than if nobody had shifted any work.
+- **CarbonMesh cuts strain by 46% and new demand peaks by 70%**, compared with no shifting.
+- **It comes close to cooperation.** Its cost is within 2% of a version where all companies share their plans.
+- **It does not beat a well-tuned fixed rule.** The two tie on cost, and the fixed rule has a smaller worst swing. With three times as much AI, the fixed rule wins if someone retunes it. CarbonMesh needs nobody to do that tuning or enforce the result.
+
+You can try all of this in the working tool, which replays a real winter storm on two maps side by side. It is meant for grid planners and for the companies that would have to act. It is a simulation and does not control anything, and no planner or company has tested it yet.
+
+<span class="todo">[Team: one or two sentences on how this project changed your understanding of AI and its responsible use. The judges ask for this in the summary.]</span>
+
+<!-- page -->
+# The objective
+
+## The problem
+
+A power grid has to match supply and demand every second. The hardest hours are rare, such as a January freeze or an August evening, and grids are built to survive them, so new load that stays out of those hours is far easier to serve. Researchers at Duke University estimate that 76 GW of new load could fit on today's grid if it cut back for just 0.25% of its maximum uptime [2]. The federal AI Action Plan calls for "new and novel ways for large power consumers to manage their power consumption during critical grid periods" [3].
+
+Most tools for this advise one company at a time. They read a public signal, such as where power is cleanest right now, and suggest moving work there. That advice stops working once everyone follows it.
+
+Economists call this the **El Farol bar problem** [4]. A bar is only fun when it isn't crowded, everyone decides at the same time whether to go, and nobody can ask the others. If they all predict a quiet night, they all show up.
+
+Large loads that act together already worry grid operators. On July 10, 2024, a line fault in the Eastern grid led about 1,500 MW of data center-type load to disconnect at nearly the same moment, which operators had not anticipated [5]. The cause was different from the one we study, but it shows what many data centers doing the same thing at once can do to a grid.
+
+## Our question
+
+**Can competing AI companies, who cannot see each other's plans, learn to relieve the grid without stampeding it?**
+
+| We ask | We measure |
 |---|---|
-| Regional computing node | Compute slots, service rate, queue, hardware compatibility, idle/active power, carbon intensity, cached peer estimates |
-| Job | Arrival, computational work, payload size, required hardware, deadline, priority, status and origin |
-| Network link | Bandwidth, propagation delay, availability, communication energy and pending traffic |
-| Electricity region | Hourly carbon intensity; optionally electricity price |
+| Does copying the same signal hurt the grid? | Strain, new peaks and hour-to-hour swings |
+| Can private learning replace shared plans? | Distance from a full-information reference |
+| Would a selfish company stick with it? | What it could save by breaking away |
+| What could a grid operator do? | The effect of charging for sudden swings |
 
-Each simulation tick advances job arrivals, messages and transfers; nodes then make authorized decisions, execute work, and record energy and completion. Transfers require receiving-node admission, and unique job IDs prevent double execution.
+## Who it affects
 
-[ASSUMPTION] Begin with five independently managed regional pools, one-second ticks, 4–16 abstract compute slots per pool, and 24-hour episodes with queue draining. Test interactive deadlines of 5–30 seconds and flexible deadlines of 1–6 hours. These illustrative settings are not measured production values. Initially exclude distributed training collectives and live hardware migration.
-
-<!-- page -->
-# 4. The solution (continued)
-## 4.2 Energy and emissions accounting
-
-For each node, approximate IT power from idle and active power and utilization. Facility power includes cooling and other infrastructure through power usage effectiveness (PUE).
-
-```
-P_IT(t) = P_idle + (P_active - P_idle) × u(t)
-E_facility = P_IT × PUE × Δt / 3,600,000
-E_total = Σ E_facility + Σ E_external_network
-C_total = Σ (E_component × CI_component)
-```
-
-Power is in W, time in s, energy in kWh, and carbon intensity (CI) in g CO2/kWh. Consequently, C_total is in g CO2. Include idle electricity for the full run, policy inference, control messages and job transfers exactly once. Do not add cooling again after applying PUE.
-
-[ASSUMPTION] Account for operational electricity and average grid CO2 intensity; exclude embodied emissions and offsets. Treat uncertain network and cooling parameters as sensitivity ranges. Average intensity estimates operational emissions, not the marginal emissions actually avoided.
-
-## 4.3 Reinforcement learning and adaptive communication
-
-Each node observes its queue, utilization, grid intensity, job requirements and deadline slack, plus cached peer states and their age. It cannot read instantaneous global state. A policy chooses:
-
-- Execute or queue locally.
-- Offload to a compatible peer, subject to admission.
-- Defer a flexible job within available slack.
-- Request a peer-state update, then reconsider after a modeled response delay.
-
-[ASSUMPTION] Start with discretized observations and tabular Q-learning; expand to a compact neural policy if warranted. Training may use network-wide feedback, but execution must use only locally available observations. NetLogo can simulate decentralization within one program; a physical deployment is separate.
-
-Reward penalizes normalized incremental energy, emissions, aggregate waiting and newly missed deadlines:
-
-```
-r = -(wE·E/Eref + wC·C/Cref + wL·W/Wref + wD·M/Mref)
-```
-
-[TBD] Select normalization constants, weights and credit assignment from training/baseline data. Include communication overhead within energy and emissions. Use admission checks, compatibility masks and safe fallback policies; report actual violations instead of claiming deadline guarantees.
+Grid operators must keep supply and demand balanced. Families and businesses pay for new power plants and lines when peaks grow, and AI companies need grid connections to grow. All of them gain if flexible load behaves predictably.
 
 <!-- page -->
-# 4. The solution (continued)
-## 4.4 Evaluation and verification
+# The solution
 
-| Comparator | Decision rule |
+## A country of rivals
+
+The model has two layers. The lower one is public and holds nine real grid regions. The upper one is private and holds 24 companies, each with data centers in three to seven regions. The companies have no links to each other and only interact by using the same grids.
+
+<!-- figure:network Three of the 24 companies. Blue lines show where each has data centers. Companies cannot see one another. -->
+
+Each hour of the simulation follows the same steps:
+
+1. New work arrives. Half must run now, a quarter can wait 4 to 24 hours, and a quarter can wait *and* move to the company's other sites.
+2. Each company reads the public demand forecast and scores every region and hour it could use.
+3. It spreads its flexible work over the good options, within the limits of its sites and deadlines.
+4. The grid sets a price from the load that actually shows up, so when everyone arrives together, everyone pays more.
+
+Demand, forecasts and power mix come from the U.S. Energy Information Administration's hourly grid monitor [6], July 2024 to June 2026. The 30 GW of new AI load comes from Berkeley Lab's projected growth to 2028 [1]. We invented the companies, because real ones do not publish this information.
+
+## Seeing rivals without asking them
+
+A company cannot ask where its rivals are going, but it can see what they leave behind. If demand in a region keeps coming in above forecast at 3 a.m., somebody is probably showing up there at 3 a.m. Each company keeps a running average of that gap for every region and hour, which we call **crowd memory**. It uses only published data.
+
+<!-- page -->
+# The solution: learning a strategy
+
+A company makes two choices each hour: **how sharply** to follow the forecast, from spreading work widely to sending it all to the best slot, and **how fast** to change its load. Together they give 12 possible settings. CarbonMesh uses **Q-learning**, which learns the value of each setting from experience, in a table of 36 situations by 12 settings that each company keeps to itself. We chose tables over a neural network because a person can read one.
+
+Every company starts out sending everything to the best slot at full speed. Its only reward is its own bill, which covers energy at the real price, carbon, moving work, lateness, and a small charge for its own swings. Nothing rewards it for helping others.
+
+**What made learning work.** Our first version barely beat random choice, because the weather moved each bill far more than any decision did. So we gave each company a way to ask what its bill would have been under every other setting. It replays each past hour twelve ways, using its own records and the published demand, and nobody has to experiment on a real grid.
+
+## The working tool
+
+<!-- figure:maps The same hour of the January 2026 winter storm, from the live tool. When every company chases the greenest grid, the Northwest reaches 113% of its record demand. Under CarbonMesh it reaches 97%. Circles show AI load in GW. -->
+
+The **control room** replays a real week under any two strategies and shows, for each grid, how close demand came to its record. **Findings** holds every chart with its uncertainty and exact values. **Inside a company** shows what one company knew at a given hour, what it did, and what each other setting would have cost it. As in many real control rooms, the map stays gray while grids are healthy, so color always means strain.
+
+We considered NetLogo and kept its approach of simple agents with local information. We built the model in Python and the tool as a web page, because training takes many simulated weeks and a judge should not have to install anything.
+
+<!-- page -->
+# What we found
+
+These results use July 2025 to June 2026, a year the companies never trained on. We compared six strategies on identical weather and work, across eight random sets of 24 companies. A grid's "record" is its highest hourly demand in our two years of data, and "strain" is energy drawn above 90% of that record.
+
+<!-- figure:bars A full unseen year with 30 GW of new AI load. Black lines are 95% intervals across company sets. "Shared plans" is an unrealistic reference in which every company reveals its schedule. -->
+
+**Chasing the greenest grid strains it.** It cut carbon per MWh by 9%, but strain ended up 15% higher than with no shifting, and AI load on a single grid jumped by as much as 8.4 GW in one hour.
+
+**Avoiding strain helps, and learning makes it calmer.** Sending everything to the least-strained grid cut new peaks from 17.6 to 5.5 GW, but the crowd still lurched from region to region. CarbonMesh kept the benefit and cut the typical swing by a further 53%.
+
+**The companies learned less than we expected.** They could act differently in 36 situations, and in 77% of cases they learned the same setting, which favors good slots without piling into the single best one. That is close to the best fixed rule, so the two tie on cost ($42.03 and $41.99 per MWh). The fixed rule also has a smaller worst swing, 3.4 GW against 5.3, but it was tuned by someone who could see every company.
+
+**The carbon saving is small.** CarbonMesh cut carbon per MWh by only 1.8%. In our model, relieving the grid and cutting carbon pull in different directions, and any tool like this should tell its users which one it serves.
+
+<!-- page -->
+# What we found: scale, trust and policy
+
+<!-- figure:sweeps Left: the same strategy causes bigger swings as more companies copy it. Right: strategies drift apart as AI grows. "Retuned rule" is a fixed rule tuned again at 60 and 90 GW. -->
+
+**The choice matters more as AI grows.** At 90 GW of new AI, never shifting would push grids 78 GW past their records, against 48 GW with CarbonMesh. New supply would still be needed.
+
+**At that scale, coordination is worth more.** A fixed rule retuned for 90 GW beat CarbonMesh, with new peaks of 39 GW and a 4% lower cost. At 30 and 60 GW the two tie on cost.
+
+**Would a selfish company cheat?** We let ten companies, one at a time, try all 12 settings while their rivals stayed put. Under a very gentle shared rule, the best switch cut a company's bill by 6.5% on average. Under CarbonMesh, where each company had already found its own setting, it saved 1.0% (95% interval 0.4 to 1.6).
+
+**A grid operator can calm the companies with a charge.** A company's own bill barely notices a sudden jump in load. When we retrained the companies with a charge of $100 per MW of change, the typical swing fell from 2.9 to 1.4 GW per hour and the worst by a quarter, while strain rose 1%.
+
+## How we checked the model
+
+- **27 automated tests** cover the simulator. They check that no work is lost, that no site exceeds its capacity, and that scrambling the future does not change today's decisions.
+- **A privacy test** gives one company extra work and confirms that no rival reacts.
+- **We removed one piece at a time.** Without crowd memory, cost rises 2.5%. Hiding any one clue about the situation changes it by under 0.3%.
+- **We changed our assumptions** about price and flexibility in four ways. Chasing the greenest grid always cost more than doing nothing, and CarbonMesh stayed within 1% of the fixed rule.
+
+<!-- page -->
+# Safety
+
+CarbonMesh is an offline simulation. It controls no equipment, uses no personal data, and asks nothing of the people who open it. The main risks come from how its results are used.
+
+| Risk | What we did |
 |---|---|
-| Round-robin | Cycle through eligible destinations. |
-| Least-loaded / lowest latency | Minimize estimated queue or completion time. |
-| Carbon-aware greedy | Minimize estimated emissions subject to deadline and compatibility constraints. |
-| Centralized optimization | Compare delayed information with an ideal fresh-information reference; account for coordination costs. |
-| Decentralized fixed / threshold refresh | Request peer information periodically or when age/uncertainty exceeds a threshold. |
-| Decentralized RL with fixed refresh | Learn placement but not communication decisions. |
-| CarbonMesh | Jointly learn placement and information refresh. |
+| **Used to control real load too early** | It has no connection to any data center or grid. A real trial would need the grid operator's approval, limits on how fast load can change, and a fallback to normal operation. |
+| **Critical work gets delayed** | Half of all work is marked "must run now" and is never moved. Late work is counted and reported, so skipping work cannot look like a saving. |
+| **Overstated benefits** | We report ties and losses along with the wins, with intervals, on a year the companies never trained on. |
+| **Hidden harm to some regions** | The tool shows all nine grids at every hour, not only a national average. |
+| **Companies colluding** | Rivals sharing plans could raise legal and competition problems. CarbonMesh needs no contact between them. |
+| **Private information** | Companies in the model are invented. In practice each would learn from its own records, which never leave the company. |
+| **Decisions nobody can explain** | Each company's learned strategy is a table that can be printed and read. |
+| **Errors in AI-assisted work** | Claude helped write the code and this draft. Automated tests check the model, and every chart is drawn directly from stored results. <span class="todo">[Team: describe how you worked together to check the code, sources and safety]</span> |
 
-[ASSUMPTION] Replay identical arrivals and grid traces across policies. Target 30 independent evaluation seeds per major scenario; vary workload burstiness, deadline flexibility, network size, message delay, transfer energy and grid differences. Train on earlier dates and test frozen policies on held-out dates and seeds. Use paired comparisons with confidence intervals.
+## A risk we found in our own idea
 
-**Measures:** total kWh, Wh/job, total kg CO2, g CO2/job, completion rate, deadline violation rate, median/p95 latency, utilization, bytes transferred and coordination overhead. Report total and per-job outcomes so that dropping work cannot masquerade as savings.
+A tool that helps one company can hurt everyone once it becomes popular, and CarbonMesh is no exception. We tested it with 0% to 100% of companies using it. Peaks and strain kept falling as more joined, but the typical swing more than tripled, from 0.6 to 2.0 GW per hour. Anyone deploying a tool like this should watch swings as well as averages.
 
-[ASSUMPTION] Initial success target: at least 5% lower energy or emissions versus the strongest comparable heuristic in a tested scenario, with no lower completion rate and no more than a one-percentage-point increase in deadline violations. This is not an observed result. Report null results and both environmental metrics; ablate the learned refresh action and vary its cost to isolate its effect.
+## What this cannot show
 
-**Data and model verification:** Use public EIA-930 hourly data [2], align time zones and document the intensity calculation. Use sourced or explicitly synthetic workloads and calibrated power/throughput profiles [TBD]. Check capacity, ownership, queue and energy invariants against hand-calculated cases. If supervised devices and meters are available, validate selected wall power, task latency and transfer assumptions using a two- or three-computer cluster. This cannot establish nationwide performance.
-
-[NOT YET COMPLETED] No training, dataset ingestion, experimental runs or physical measurements are reported.
-
-<!-- page -->
-# 5. Safety
-
-The initial project is an offline simulation using public grid statistics and synthetic or de-identified workload metadata. It will not operate actual data centers or process users' private prompts.
-
-| Risk | Proposed mitigation |
-|---|---|
-| Unauthorized transfers or sensitive data | Use synthetic metadata; restrict destinations to authorized, compatible nodes; do not store credentials in Git. |
-| Overload, repeated transfers or missed deadlines | Add admission checks, unique ownership, timeouts, transfer limits and local fallback. Log failures. |
-| Misleading environmental claims | Separate energy, average-grid emissions and marginal impacts. Disclose model boundaries and uncertainty. |
-| Out-of-distribution policy behavior | Evaluate held-out and stressed scenarios; do not permit uncontrolled live deployment. |
-| Physical safety in cluster tests | Use ordinary supervised computers and rated plug-in meters; do not modify wiring or overload circuits. |
-| Security and reliable evidence | Validate imported data, review dependencies, preserve experiment records, and check AI-generated claims against original sources. |
-
-[TBD] Review these safeguards with the registered supervising adult. Record actual decisions, permitted equipment and procedures. For future deployment, require authenticated communications, workload authorization, monitoring, fault recovery and operator-approved performance constraints.
+Each region is a single pool, so limits on local power lines are missing, and hourly steps hide faster swings. The price curve is simplified and the companies are invented. Our results can compare strategies, but they cannot predict blackouts avoided or money saved.
 
 <!-- page -->
-# 6. Research supporting the novel approach
+# Research supporting the novel approach
 
-Existing literature establishes carbon-aware scheduling, multi-agent reinforcement learning and adaptive communication independently. CarbonMesh must distinguish itself from these methods rather than claim to invent any of them.
+Others have already moved computing work to help the grid, used reinforcement learning in data centers, and shown that many users chasing one signal can create a new peak. This table shows where our work differs.
 
-| Prior work | Established approach and implication |
-|---|---|
-| Google carbon-aware computing [3] | Shifts flexible workloads to cleaner hours; delaying work is not new. |
-| Zhang et al. [4] | Applies multi-agent RL to geographically distributed generative-AI training; geographic MARL is prior art. |
-| Topcu et al. [5] | Models distributed LLM serving under latency constraints and evaluates load-update frequency; directly overlaps our problem. |
-| IC3Net [6] and ETCNet [9] | Learn when agents should communicate; adaptive messaging is already established. |
-| Green Software Foundation SDK [10] | Supplies time- and location-dependent carbon signals; these signals are inputs, not our invention. |
+| Prior work | What it shows | What it leaves open |
+|---|---|---|
+| Google [7] | A company can shift its own flexible work to cleaner hours | One company, planning centrally |
+| Sukprasert [8] | Across 123 regions, simple policies capture most carbon savings | Effects of many users shifting together |
+| Lin, Chien [9] | Large data centers adapting alone can harm the grid, and sharing plans helps | Rivals who will not share plans |
+| Zhang [10] | Multi-agent learning can schedule AI training across locations | Agents that collaborate, not rivals |
+| Carbon Aware SDK [11] | Any program can ask when and where power is cleanest | What happens when everyone asks |
+| Hirth [12] | Electric cars chasing cheap hours create new peaks, unless prices react to the crowd | AI work, which can also change region |
+| Jiang [13] | Average carbon signals are a poor guide when many users follow them | Learning, and full years of real demand |
 
-## Candidate technical contribution
+## What we believe is new
 
-[HYPOTHESIS] A decentralized policy that jointly selects job placement and peer-state refresh actions, explicitly accounting for coordination costs and time-dependent electricity intensity, may offer a distinct scheduling formulation for AI workloads. The proposed comparison identifies when requesting an update pays for itself through better placement, reduced congestion or improved deadline outcomes.
+We looked for work on AI data centers that combines three things and did not find it:
 
-The contribution is not proven novel. A targeted literature review must compare the closest approaches' state and action spaces, objectives, communication protocols, and evaluation conditions, including age-of-information research. Request NetLogo mentor feedback on the distinction and on the validity of the agent abstraction.
+1. **Rivals instead of teammates.** Each company learns only from its own bill.
+2. **Reading the crowd from public forecast errors,** in place of messages between companies.
+3. **Testing a popular strategy at national scale,** on two years of real data from nine grids, including whether a selfish company would keep it.
 
-If comparable work already implements the same joint policy, narrow or redesign the contribution, or enter Standard Track. NetLogo integration and nationwide relevance alone do not establish novelty [11,12].
+We cannot prove that nobody has done this. The individual methods, such as Q-learning, come from earlier research. <span class="todo">[Team: add any feedback from mentors on novelty]</span>
 
-<!-- page -->
-# 7. Learning achievements
+## An idea we dropped
 
-[ASSUMPTION] The following is a proposed division of work, not a record of completed contributions. Confirm with all three team members.
-
-| Team member | Proposed responsibility and learning |
-|---|---|
-| Andrew Chin | Distributed architecture, job ownership and message interfaces; queueing and decentralized control. |
-| Tahmid Islam | NetLogo agents, network links and energy accounting; model verification and emergent behavior. |
-| Alex Wang | RL policy, baseline comparison and experimental analysis; learning and reproducibility. |
-
-All three will contribute to literature review, source verification, safety and communication of findings. Record distinct contributions in dated Git commits, experiment logs and meeting notes.
-
-[TBD] Each member must describe an actual obstacle, how it was addressed, what they learned, and evidence of their own contributions. Include specific support from the registered Team Leader and actual NetLogo mentor feedback. Report observed accuracy, held-out results and independent verification of AI-assisted claims when available.
-
-# 8. Next steps
-
-**Before the December 23 submission:** Confirm roster grades, Team Leader, track eligibility and candidate novelty. Obtain mentor feedback, implement and test a minimal NetLogo model if feasible, and record an original four-minute presentation with a password-free link. Report only work actually completed.
-
-| Additional week | Planned deliverable |
-|---|---|
-| 1 | Calibrate simulation; import grid traces; implement non-AI baselines. |
-| 2 | Train joint placement/refresh policy; implement fixed and threshold comparators. |
-| 3 | Run held-out evaluations and ablations; report uncertainty, limitations and reproducibility. |
-
-For regional competition, expand workload and network scenarios, measure a small authorized cluster if feasible, and identify the conditions where the scheduler fails as well as succeeds. A deployable system requires further integration, security controls and operational validation.
+Our first design had data centers learn when asking each other for updates was worth the energy. Then we worked out that one message uses about 2,000 times less energy than one AI prompt [14, 15], so there was almost nothing to save. The harder problem is that rivals will not answer, and that became this project.
 
 <!-- page -->
-# 9. References and acknowledgements
+# Learning achievements
+
+<span class="todo">[The team must write this section in its own words. The notes below are the judges' questions, not answers. Delete them when you are done.]</span>
+
+**Andrew Chin** <span class="todo">[Your role. What you learned. The hardest problem you faced and how you dealt with it.]</span>
+
+**Tahmid Islam** <span class="todo">[Same questions.]</span>
+
+**Alex Wang** <span class="todo">[Same questions.]</span>
+
+**As a team** <span class="todo">[What research did you do yourselves? How did you check what the AI tools gave you, and how accurate was it? How did your Team Leader guide you?]</span>
+
+# Next steps
+
+**With three more weeks,** we would test a limit on how fast load may change, set by the grid operator, because CarbonMesh still allows a few large swings. We would also rebuild the basic stampede in NetLogo, separately from our Python code, to see whether the same thing happens.
+
+**If the project advances,** the first job is to put it in front of its users. No grid planner or data center operator has tried the tool yet, and we want to know whether they trust the maps and which assumption they would change first.
+
+**To make it deployable,** the model needs power limits inside each region, measured data on how flexible real data centers are, and an estimate of the emissions a shift actually avoids in place of average carbon. A trial would then run beside a real scheduler, giving advice only, with a grid operator and at least two companies watching the results.
+
+<!-- page -->
+# References and acknowledgements
 
 1. Lawrence Berkeley National Laboratory (2024). [2024 United States Data Center Energy Usage Report](https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report).
-2. U.S. Energy Information Administration. [Hourly Electric Grid Monitor: EIA-930 methodology and data](https://www.eia.gov/electricity/930-content/about.html).
-3. Radovanović, A., et al. (2023). [Carbon-Aware Computing for Datacenters](https://doi.org/10.1109/TPWRS.2022.3173250). IEEE Transactions on Power Systems, 38(2), 1270–1280.
-4. Zhang, S., Xu, M., Lim, W. Y. B., & Niyato, D. (2023). [Sustainable AIGC Workload Scheduling of Geo-Distributed Data Centers: A Multi-Agent Reinforcement Learning Approach](https://doi.org/10.1109/GLOBECOM54140.2023.10437617). IEEE GLOBECOM.
-5. Topcu, B., Cim, M., Ozturk, Z., & Kandemir, M. T. (2026). [Dissecting the Carbon-SLO Tension in Geo-Distributed LLM Serving](https://arxiv.org/abs/2610.14571). Preprint.
-6. Singh, A., Jain, T., & Sukhbaatar, S. (2018). [Learning when to Communicate at Scale in Multiagent Cooperative and Competitive Tasks](https://arxiv.org/abs/1812.09755).
-7. NetLogo Center. [Python Extension documentation](https://docs.netlogo.org/py).
-8. NetLogo Center. [BehaviorSpace documentation](https://docs.netlogo.org/behaviorspace).
-9. IEEE. [Event-Triggered Communication Network With Limited-Bandwidth Constraint for Multi-Agent Reinforcement Learning](https://ieeexplore.ieee.org/document/9597491/).
-10. Green Software Foundation. [Carbon Aware SDK](https://carbon-aware-sdk.greensoftware.foundation/docs/overview).
-11. Presidential SI Challenge. [Requirements and Deliverables](https://orise.orau.gov/si-challenge/complete-the-challenge/requirements.html).
-12. Presidential SI Challenge. [Scoring Guides](https://orise.orau.gov/si-challenge/resources/scoring-guides.html).
+2. Norris, T., et al. (2025). [Rethinking Load Growth](https://nicholasinstitute.duke.edu/publications/rethinking-load-growth). Duke University.
+3. The White House (2025). [America's AI Action Plan](https://www.whitehouse.gov/wp-content/uploads/2025/07/Americas-AI-Action-Plan.pdf).
+4. Arthur, W. B. (1994). Inductive Reasoning and Bounded Rationality. *American Economic Review*, 84(2), 406–411.
+5. NERC. [Incident Review: Considering Simultaneous Voltage-Sensitive Load Reductions](https://www.nerc.com/pa/rrm/ea/Documents/Incident_Review_Large_Load_Loss.pdf).
+6. U.S. Energy Information Administration. [Hourly Electric Grid Monitor, Form EIA-930](https://www.eia.gov/electricity/gridmonitor/).
+7. Radovanović, A., et al. (2023). [Carbon-Aware Computing for Datacenters](https://doi.org/10.1109/TPWRS.2022.3173250). *IEEE Transactions on Power Systems*, 38(2).
+8. Sukprasert, T., et al. (2024). [On the Limitations of Carbon-Aware Temporal and Spatial Workload Shifting in the Cloud](https://arxiv.org/abs/2306.06502). *EuroSys*.
+9. Lin, L., & Chien, A. A. (2023). [Adapting Datacenter Capacity for Greener Datacenters and Grid](https://arxiv.org/abs/2301.03148).
+10. Zhang, S., et al. (2023). [Sustainable AIGC Workload Scheduling of Geo-Distributed Data Centers](https://doi.org/10.1109/GLOBECOM54140.2023.10437617). *IEEE GLOBECOM*.
+11. Green Software Foundation. [Carbon Aware SDK](https://carbon-aware-sdk.greensoftware.foundation/docs/overview).
+12. Hirth, L. (2026). [Smart Charging Without Rebound Peaks](https://arxiv.org/abs/2610.34133). Preprint.
+13. Jiang, W., et al. (2025). [Can Carbon-Aware Electric Load Shifting Reduce Emissions?](https://arxiv.org/abs/2504.07248). Preprint.
+14. Aslan, J., et al. (2018). [Electricity Intensity of Internet Data Transmission](https://doi.org/10.1111/jiec.12630). *Journal of Industrial Ecology*, 22(4).
+15. Elsworth, C., et al. (2025). [Measuring the Environmental Impact of Delivering AI at Google Scale](https://arxiv.org/abs/2508.15734).
 
-**Proposed tools:** NetLogo for interacting agents, its Python extension for the RL policy [7], and BehaviorSpace for reproducible repeated experiments [8]. [TBD] Record actual tool versions, datasets and licenses.
+**Tools.** Python, NumPy, Polars, FastAPI, React, TypeScript and D3. Map shapes are from the U.S. Census Bureau. Type is set in Barlow.
 
-**Acknowledgements:** [TBD] Identify the registered Team Leader and acknowledge Jacob Kelter, John Chen, Sihan Cheng or other mentors only for guidance actually provided.
+**AI assistance.** ChatGPT helped with brainstorming, finding sources and early drafts. Claude (Anthropic) helped redesign the project, wrote much of the code, ran the experiments and drafted this proposal. <span class="todo">[Team: state what you reviewed, changed and verified yourselves]</span>
 
-**AI disclosure:** ChatGPT assisted with brainstorming, literature discovery, framing, editing and document preparation. Team members must read and verify the sources, revise the proposal in their own words, carry out experiments, and accurately document their contributions before submission.
-
-[NOT YET COMPLETED] This remains a working draft, not a submission-ready record of research.
+**Thanks.** <span class="todo">[Team Leader, and mentors only for help they actually gave]</span>
