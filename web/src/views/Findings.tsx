@@ -13,7 +13,6 @@ import { Segmented } from "../ui/Segmented";
 interface Compare {
   fleets: number;
   policies: Summary;
-  learned_vs_percent: Record<string, Partial<Record<MetricKey, Interval>>>;
 }
 interface Sweep {
   levels: number[];
@@ -42,7 +41,7 @@ interface Results {
   quitting: Quitting;
 }
 
-const ORDER: RuleKey[] = ["none", "greenest", "calmest", "fixed", "learned", "shared"];
+const ORDER: RuleKey[] = ["none", "greenest", "calmest", "fixed", "learned", "limited", "shared"];
 
 const load = async (): Promise<Results> => {
   const [compare, adoption, keeping, forecast, parts, quitting] = await Promise.all([
@@ -141,6 +140,11 @@ function Body({ meta, compare, adoption, keeping, forecast, parts, quitting }: {
           peaks by {less(p.learned.added_peak_gw.mean, p.none.added_peak_gw.mean)}, but saves only{" "}
           {less(p.learned.co2_kg_per_mwh.mean, p.none.co2_kg_per_mwh.mean)} of the carbon. In this
           model, helping the grid and cutting carbon pull in different directions.
+        </p>
+        <p>
+          On their own, the companies still cause a sudden jump now and then, up to{" "}
+          {p.learned.worst_swing_gw.mean.toFixed(1)} GW in one hour. A ramp limit set by the grid
+          operator brings that down to {p.limited.worst_swing_gw.mean.toFixed(1)} GW.
         </p>
       </Finding>
 

@@ -40,6 +40,18 @@ class Moment:
     real_load: np.ndarray  # [tau, r], demand that followed, AI included
 
 
+# Three jobs a company might really have. Regions are named by their EIA keys.
+EXAMPLES = (
+    {"key": "training", "name": "Train a model", "home": "ERCO",
+     "sites": ("ERCO", "SWPP", "MISO", "PJM"),
+     "energy_gwh": 6.0, "site_limit_gw": 0.5, "deadline": 24},
+    {"key": "nightly", "name": "Nightly batch", "home": "PJM", "sites": ("PJM", "NYIS", "ISNE"),
+     "energy_gwh": 1.0, "site_limit_gw": 0.2, "deadline": 12},
+    {"key": "urgent", "name": "Urgent job", "home": "BPAT", "sites": ("BPAT", "CISO"),
+     "energy_gwh": 0.4, "site_limit_gw": 0.2, "deadline": 4},
+)
+
+
 def _spread(weight: np.ndarray, limit: float, energy: float) -> np.ndarray:
     """Share energy in proportion to `weight`, never above `limit` in any slot."""
     plan = np.zeros_like(weight)

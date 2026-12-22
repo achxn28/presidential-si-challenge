@@ -20,8 +20,9 @@ import numpy as np
 from . import learn
 from .engine import Simulation, simulate
 from .fleet import make_fleet
-from .grid import TEST, load
+from .grid import KEYS, TEST, load
 from .metrics import STRAINED
+from .planner import EXAMPLES, Job, Moment, make_plans
 from .policies import FIXED, LEARNED, RULES
 
 RESULTS = Path(__file__).resolve().parents[2] / "results"
@@ -196,20 +197,25 @@ def base(pool) -> None:
 def compare(pool) -> None:
     """E1: every policy over the whole held-out year."""
     base(pool)
+    limited = {"options": {"ramp_limit": RAMP_LIMIT}}
+    train_missing(pool, {"gw30limited": limited}, FLEETS)
+    cases = {k: {"rule": k} for k in RULES}
+    cases["limited"] = {"rule": "learned", "agent": "gw30limited"} | limited
     first, last = (load().index(d) for d in TEST)
     edges = np.linspace(first, last, 9).astype(int)
     spans = [(int(a), int(b - a)) for a, b in pairwise(edges)]
-    table = run_all(pool, {k: {"rule": k} for k in RULES}, spans, FLEETS)
+    table = run_all(pool, cases, spans, FLEETS)
     # Paired differences: same fleet, same hours.
     paired = {
-        other: {k: interval(list(100 * (np.array(table["learned"][k])
-                                        / np.maximum(table[other][k], 1e-9) - 1)))
-                for k in table[other] if k != "late_percent"}
-        for other in RULES if other != "learned"
+        ours: {other: {k: interval(list(100 * (np.array(table[ours][k])
+                                               / np.maximum(table[other][k], 1e-9) - 1)))
+                       for k in table[other] if k != "late_percent"}
+               for other in cases if other != ours}
+        for ours in ("learned", "limited")
     }
     curves = [np.load(agent_path("base", f))["curve"].tolist() for f in FLEETS]
     write("compare", {"fleets": len(FLEETS), "period": TEST, "policies": summary(table),
-                      "learned_vs_percent": paired, "learning_curves": curves})
+                      "change_percent": paired, "learning_curves": curves})
 
 
 def adoption(pool) -> None:
@@ -470,9 +476,52 @@ def quitting(pool) -> None:
     write("quitting", out)
 
 
+def _plan_jobs(spec: dict) -> list[dict]:
+    """Plan every example job every eight hours of one unseen week."""
+    grid, fleet = load(), make_fleet(spec["fleet"])
+    agent = learn.restore(agent_path("base", spec["fleet"]))
+    trace = simulate(grid, fleet, LEARNED, spec["start"], 192, agent=agent, crowd=agent.crowd)
+    out = []
+    for i in range(0, 168, 8):
+        t = spec["start"] + i
+        real = grid.demand[t : t + 24] + trace.ai[i : i + 24]
+        now = Moment(t, trace.expected[i], fleet.home.sum(0), real)
+        for e in EXAMPLES:
+            sites = tuple(sorted(KEYS.index(k) for k in e["sites"]))
+            job = Job(KEYS.index(e["home"]), sites, e["energy_gwh"], e["site_limit_gw"],
+                      e["deadline"])
+            plans = make_plans(job, now, agent, fleet.home.sum(1))["plans"]
+            out.append({"job": e["key"]} | {
+                f"{k}_{m}": p[m] for k, p in plans.items() for m in ("real_cost", "strain_mwh")})
+    return out
+
+
+def planning(pool) -> None:
+    """E9: is the job planner's advice any good? Judged by what really happened."""
+    base(pool)
+    first, last = (load().index(d) for d in TEST)
+    weeks = np.linspace(first, last - 200, 24).astype(int)
+    specs = [{"fleet": f, "start": int(w)} for f in FEWER for w in weeks]
+    rows = [r for part in pool.map(_plan_jobs, specs) for r in part]
+    out = {}
+    for name in ("all", *(e["key"] for e in EXAMPLES)):
+        mine = [r for r in rows if name in ("all", r["job"])]
+        col = lambda k, mine=mine: np.array([r[k] for r in mine])
+        ours = col("learned_real_cost")
+        out[name] = {"jobs": len(mine)} | {
+            other: {
+                "cost": float(col(f"{other}_real_cost").mean()),
+                "strain_mwh": float(col(f"{other}_strain_mwh").mean()),
+                "learned_cheaper_percent": float(100 * (ours < col(f"{other}_real_cost") - 0.01).mean()),
+                "learned_dearer_percent": float(100 * (ours > col(f"{other}_real_cost") + 0.01).mean()),
+            } for other in ("now", "greenest", "learned")
+        }
+    write("planning", out)
+
+
 EXPERIMENTS = {f.__name__: f for f in
                (tune, base, compare, adoption, growth, keeping_up, forecast, parts, assumptions,
-                limit, quitting)}
+                limit, quitting, planning)}
 
 
 def main() -> None:

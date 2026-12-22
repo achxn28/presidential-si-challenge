@@ -107,7 +107,8 @@ class Simulation:
             raise ValueError("a learned rule needs a trained agent")
         self.grid, self.fleet, self.rule, self.agent = grid, fleet, rule, agent
         self.steepness, self.swing_cost = steepness, swing_cost
-        self.ramp_limit = min(ramp_limit, rule.ramp_limit)  # set by the grid: share of capacity per hour
+        # Set by the grid operator: share of capacity per hour.
+        self.ramp_limit = min(ramp_limit, rule.ramp_limit)
         n = fleet.operators
         self._measure_fleet()
         order = np.random.default_rng(seed + 1000).permutation(n)
@@ -227,7 +228,8 @@ class Simulation:
 
         return {
             "firm": firm, "run": run, "moved": moved, "late": late, "arrived": arriving.sum(),
-            "expected": self.expected_crowd(t), "remembered": self.guess[1][..., 1], "choice": choice, "situation": situation,
+            "expected": self.expected_crowd(t), "remembered": self.guess[1][..., 1],
+            "choice": choice, "situation": situation,
         }
 
     def settle(self, t: int, hour: dict, load: np.ndarray) -> dict:

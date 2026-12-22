@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import pytest
 from carbonmesh import payload
 from carbonmesh.api import app
@@ -64,3 +67,21 @@ def test_unknown_results_are_refused():
 def test_learned_runs_report_decisions(rule):
     body = client.get("/api/runs", params={"rule": rule}).json()
     assert all(0 <= a < 12 for a in body["operators"][0]["action"])
+
+
+@trained
+def test_every_example_job_can_be_planned():
+    meta = client.get("/api/meta").json()
+    for job in meta["examples"]:
+        ask = {k: v for k, v in job.items() if k not in ("key", "name")}
+        for scenario, hour in meta["example_hour"].items():
+            answer = client.post("/api/plans", json=ask | {"scenario": scenario, "hour": hour})
+            assert answer.status_code == 200
+
+
+def test_the_hosted_entry_point_serves_the_same_app():
+    path = Path(__file__).resolve().parents[2] / "api" / "index.py"
+    spec = importlib.util.spec_from_file_location("hosted", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.app is app

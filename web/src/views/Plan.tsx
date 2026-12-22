@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Slots } from "../charts/Slots";
-import { type Source, loadAdvice } from "../lib/data";
+import { type Source, loadAdvice, loadResult } from "../lib/data";
 import { day, hourOfDay } from "../lib/look";
 import { useLoaded } from "../lib/loaded";
 import { inWords } from "../lib/run";
@@ -20,7 +20,6 @@ function start(meta: Meta, key: string, scenario: ScenarioKey): PlanRequest {
 }
 
 export function Plan({ meta, source, scenario }: { meta: Meta; source: Source; scenario: ScenarioKey }) {
-  const live = source === "live";
   const [example, setExample] = useState<string | null>("training");
   const [job, setJob] = useState(() => start(meta, "training", scenario));
   const [asked, ask] = useState(job);
@@ -37,11 +36,12 @@ export function Plan({ meta, source, scenario }: { meta: Meta; source: Source; s
   const recorded = example && asked.hour === meta.example_hour[asked.scenario] ? `${asked.scenario}-${example}` : null;
   const advice = useLoaded(() => loadAdvice(asked, recorded), JSON.stringify(asked));
 
+  const tested = useLoaded(() => loadResult<Tested>("planning"), "planning").value?.all;
+
   const pick = (key: string) => {
     setExample(key);
     setJob(start(meta, key, job.scenario));
   };
-  const name = (key: string) => inWords(meta.regions.find((r) => r.key === key)!.name);
   const now = Date.parse(`${meta.scenarios.find((s) => s.key === job.scenario)!.start}Z`) / 1000 + 3600 * job.hour;
   const flip = (key: string) =>
     change({ sites: job.sites.includes(key) ? job.sites.filter((s) => s !== key) : [...job.sites, key] });
@@ -68,7 +68,7 @@ export function Plan({ meta, source, scenario }: { meta: Meta; source: Source; s
             options={meta.scenarios.map((s) => ({ value: s.key, label: s.name }))}
             change={(s) => (example ? setJob(start(meta, example, s)) : change({ scenario: s }))}
           />
-          {live && (
+          {source !== "recorded" && (
             <>
               <Amount label="It is now" says={`${day(now)}, ${hourOfDay(now)}`} value={job.hour} min={0} max={144} step={1} change={(hour) => change({ hour })} />
               <Amount label="Work to do" unit="GWh" value={job.energy_gwh} min={0.2} max={12} step={0.2} change={(energy_gwh) => change({ energy_gwh })} />
@@ -96,7 +96,7 @@ export function Plan({ meta, source, scenario }: { meta: Meta; source: Source; s
               </fieldset>
             </>
           )}
-          {!live && (
+          {source === "recorded" && (
             <p className="fine">
               The simulator is offline right now, so this page shows recorded advice for the examples.
             </p>
@@ -108,12 +108,21 @@ export function Plan({ meta, source, scenario }: { meta: Meta; source: Source; s
           {!advice.value && !advice.error && <p>Simulating the week, then planning the job…</p>}
           {advice.value && (
             <div className={advice.error || advice.loading ? "stale" : ""}>
-              <Answer advice={advice.value} name={name} />
+              <Answer meta={meta} advice={advice.value} />
               <Compare plans={advice.value} shown={shown} show={show} />
               <Slots meta={meta} advice={advice.value} plan={shown} />
               <button type="button" className="quiet" onClick={() => save(meta, advice.value!, shown)}>
                 Download this schedule (CSV)
               </button>
+              {tested && (
+                <p className="fine">
+                  We planned {tested.jobs.toLocaleString("en-US")} jobs across a year the companies never
+                  trained on. CarbonMesh’s plans cost ${tested.learned.cost.toFixed(0)} per MWh on average,
+                  against ${tested.now.cost.toFixed(0)} for running at once and $
+                  {tested.greenest.cost.toFixed(0)} for the greenest hours. They cost more than running at
+                  once in {tested.now.learned_dearer_percent.toFixed(0)}% of cases.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -139,18 +148,24 @@ function Amount(props: {
 
 const total = (gw: number[][]) => gw.flat().reduce((a, b) => a + b, 0);
 
+interface Tested {
+  all: { jobs: number } & Record<PlanKey, { cost: number; learned_dearer_percent: number }>;
+}
+
 /** The advice in words, using only numbers the planner returned. */
-function Answer({ advice, name }: { advice: Advice; name: (key: string) => string }) {
+function Answer({ meta, advice }: { meta: Meta; advice: Advice }) {
+  const keys = meta.regions.map((r) => r.key);
+  const name = (key: string) => inWords(meta.regions[keys.indexOf(key)].name);
   const { gw } = advice.plans.learned;
   const all = total(gw);
   const { home, sites } = advice.request;
-  const regions = REGION_ORDER.map((key, r) => ({ key, r, share: gw.reduce((a, row) => a + row[r], 0) / all }))
+  const regions = keys.map((key, r) => ({ key, r, share: gw.reduce((a, row) => a + row[r], 0) / all }))
     .filter((x) => x.share >= 0.01)
     .sort((a, b) => b.share - a.share);
   const [first] = regions;
   const away = 1 - (regions.find((x) => x.key === home)?.share ?? 0);
   const early = gw.slice(0, 6).flat().reduce((a, b) => a + b, 0) / all;
-  const h = REGION_ORDER.indexOf(home);
+  const h = keys.indexOf(home);
   const top = advice.expected_share.map((row) => row[h]);
   const peak = top.indexOf(Math.max(...top.slice(0, advice.request.deadline)));
   const crowd = advice.crowd[peak][h];
@@ -168,53 +183,56 @@ function Answer({ advice, name }: { advice: Advice; name: (key: string) => strin
         {percent(top[peak])} of its record.{" "}
         {Math.abs(crowd) >= 0.1 &&
           `That is ${Math.abs(crowd).toFixed(1)} GW ${crowd > 0 ? "more" : "less"} than the public forecast says, going by how recent days turned out. `}
-        {percent(early)} of the job runs in the first six hours
-        {sites.length > 1 && regions.length > 1 && ` and ${regions.length} grids share it`}.
+        {early < 0.01 ? "Nothing" : percent(early)} runs in the first six hours
+        {sites.length > 1 && regions.length > 1 && `, and ${regions.length} grids share the job`}.
       </p>
     </div>
   );
 }
-const REGION_ORDER = ["CISO", "BPAT", "ERCO", "SWPP", "MISO", "PJM", "SOCO", "NYIS", "ISNE"];
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 const percent = (share: number) => `${Math.round(100 * share)}%`;
 
 function Compare({ plans, shown, show }: { plans: Advice; shown: PlanKey; show: (key: PlanKey) => void }) {
   const best = Math.min(...PLANS.map((p) => plans.plans[p.key].real_cost));
   return (
-    <div className="scroll">
-      <table className="options">
-        <caption>What each choice would really have cost, once the day had played out</caption>
-        <thead>
-          <tr>
-            <th scope="col">Choice</th>
-            <th scope="col">Cost per MWh</th>
-            <th scope="col">Added strain</th>
-            <th scope="col">Carbon per MWh</th>
-            <th scope="col">Busiest grid used</th>
-            <th scope="col">Done in</th>
-          </tr>
-        </thead>
-        <tbody>
-          {PLANS.map(({ key, name }) => {
-            const p = plans.plans[key];
-            return (
-              <tr key={key} className={key === shown ? "on" : ""}>
-                <th scope="row">
-                  <label>
-                    <input type="radio" name="shown" checked={key === shown} onChange={() => show(key)} />
-                    {name}
-                  </label>
-                </th>
-                <td>{p.real_cost === best ? <b>${p.real_cost.toFixed(0)}</b> : `$${p.real_cost.toFixed(0)}`}</td>
-                <td>{p.strain_mwh.toLocaleString("en-US", { maximumFractionDigits: 0 })} MWh</td>
-                <td>{p.co2_kg_per_mwh.toFixed(0)} kg</td>
-                <td>{percent(p.worst_share)} of record</td>
-                <td>{p.done_in} h</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div>
+      <p className="fine" id="options">
+        What each choice would really have cost, once the day had played out
+      </p>
+      <div className="scroll">
+        <table className="options" aria-labelledby="options">
+          <thead>
+            <tr>
+              <th scope="col">Choice</th>
+              <th scope="col">Cost per MWh</th>
+              <th scope="col">Added strain</th>
+              <th scope="col">Carbon per MWh</th>
+              <th scope="col">Busiest grid used</th>
+              <th scope="col">Done in</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PLANS.map(({ key, name }) => {
+              const p = plans.plans[key];
+              return (
+                <tr key={key} className={key === shown ? "on" : ""}>
+                  <th scope="row">
+                    <label>
+                      <input type="radio" name="shown" checked={key === shown} onChange={() => show(key)} />
+                      {name}
+                    </label>
+                  </th>
+                  <td>{p.real_cost === best ? <b>${p.real_cost.toFixed(0)}</b> : `$${p.real_cost.toFixed(0)}`}</td>
+                  <td>{p.strain_mwh.toLocaleString("en-US", { maximumFractionDigits: 0 })} MWh</td>
+                  <td>{p.co2_kg_per_mwh.toFixed(0)} kg</td>
+                  <td>{percent(p.worst_share)} of record</td>
+                  <td>{p.done_in} h</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

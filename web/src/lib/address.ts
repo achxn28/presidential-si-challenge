@@ -21,7 +21,7 @@ export interface Settings {
 const START: Settings = {
   scenario: "winter",
   left: "greenest",
-  right: "learned",
+  right: "limited",
   ai_gw: 30,
   adoption: 1,
   flexible: 0.5,

@@ -16,7 +16,7 @@ from .experiments import AGENTS, GROWTH, RESULTS, agent_path, trained_at
 from .fleet import make_fleet
 from .grid import KEYS, REGIONS, SCENARIOS, TEST, TRAIN, load
 from .metrics import STRAINED, summarize
-from .planner import Job, Moment, make_plans
+from .planner import EXAMPLES, Job, Moment, make_plans
 from .policies import LIMITED, RULES
 
 FLEET = 0  # the web app always shows the same 24 companies
@@ -168,15 +168,6 @@ class PlanRequest:
     ai_gw: float = 30.0
 
 
-EXAMPLES = (
-    {"key": "training", "name": "Train a model", "home": "ERCO",
-     "sites": ("ERCO", "SWPP", "MISO", "PJM"),
-     "energy_gwh": 6.0, "site_limit_gw": 0.5, "deadline": 24},
-    {"key": "nightly", "name": "Nightly batch", "home": "PJM", "sites": ("PJM", "NYIS", "ISNE"),
-     "energy_gwh": 1.0, "site_limit_gw": 0.2, "deadline": 12},
-    {"key": "urgent", "name": "Urgent job", "home": "BPAT", "sites": ("BPAT", "CISO"),
-     "energy_gwh": 0.4, "site_limit_gw": 0.2, "deadline": 4},
-)
 EXAMPLE_HOUR = {"winter": 41, "summer": 85, "spring": 41}  # hours into each week
 
 

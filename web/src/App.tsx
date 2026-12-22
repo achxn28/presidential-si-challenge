@@ -80,19 +80,19 @@ export function App() {
           </Problem>
         </main>
       )}
-      {meta.value && source.value && (
+      {meta.value && (
         <Guard key={view}>
           {view === "room" && (
             <ControlRoom
               meta={meta.value}
-              source={source.value}
+              source={source.value ?? "checking"}
               settings={settings}
               openAt={hour}
               change={change}
             />
           )}
           {view === "plan" && (
-            <Plan meta={meta.value} source={source.value} scenario={settings.scenario} />
+            <Plan meta={meta.value} source={source.value ?? "checking"} scenario={settings.scenario} />
           )}
           {view === "growth" && <RoomForAI meta={meta.value} />}
           {view === "findings" && <Findings meta={meta.value} />}

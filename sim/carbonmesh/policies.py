@@ -38,7 +38,7 @@ FIXED = Rule(
 )
 LEARNED = Rule(
     "learned", "CarbonMesh",
-    "Each company learns from its own bills how strongly to follow the forecast.",
+    "Each company predicts where rivals will go, and learns from its own bills how to respond.",
     crowd="predict", learned=True,
 )
 SHARED = Rule(

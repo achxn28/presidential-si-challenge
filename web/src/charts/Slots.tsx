@@ -9,6 +9,10 @@ export function Slots({ meta, advice, plan }: { meta: Meta; advice: Advice; plan
     .map((region, r) => ({ region, r }))
     .filter(({ region }) => region.key === home || sites.includes(region.key))
     .sort((a, b) => Number(b.region.key === home) - Number(a.region.key === home));
+  const midnight = advice.time.findIndex(isMidnight);
+  /** Every third hour gets a label, unless it would run into the name of the new day. */
+  const label = (t: number, h: number) =>
+    h === midnight ? day(t).split(",")[0] : h % 3 === 0 && (h > midnight + 1 || h < midnight - 1) ? hourOfDay(t).replace(" ", "") : "";
   return (
     <figure className="slots">
       <div className="scroll">
@@ -17,8 +21,8 @@ export function Slots({ meta, advice, plan }: { meta: Meta; advice: Advice; plan
             <tr>
               <td />
               {advice.time.map((t, h) => (
-                <th key={t} scope="col" className={isMidnight(t) ? "midnight" : ""}>
-                  {isMidnight(t) ? day(t).split(",")[0] : h % 3 === 0 ? hourOfDay(t).replace(" ", "") : ""}
+                <th key={t} scope="col" className={h === midnight ? "midnight" : h % 6 || (h < midnight && h > midnight - 5) ? "minor" : ""}>
+                  <span>{label(t, h)}</span>
                   <span className="hidden">{day(t)} {hourOfDay(t)}</span>
                 </th>
               ))}

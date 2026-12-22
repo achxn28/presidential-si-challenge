@@ -6,7 +6,7 @@ import { Timeline } from "../charts/Timeline";
 import { ROW, WeekStrip } from "../charts/WeekStrip";
 import { AI_LEVELS, type Settings } from "../lib/address";
 import { clock, useHour, useSpeed } from "../lib/clock";
-import { loadRun, type Source } from "../lib/data";
+import { RECORDED, loadRun, type Source } from "../lib/data";
 import { useLoaded } from "../lib/loaded";
 import { RULE_COLOR, STRAIN_KEY, day, hourOfDay } from "../lib/look";
 import { headline, hottest, ruleName, worstSwing } from "../lib/run";
@@ -24,9 +24,9 @@ export function ControlRoom(props: {
   change: (next: Partial<Settings>) => void;
 }) {
   const { meta, source, openAt, change } = props;
-  const live = source === "live";
+  const live = source !== "recorded";
   // Recorded runs exist only for the default sliders, so a shared link cannot ask for others.
-  const settings = live ? props.settings : { ...props.settings, adoption: 1, flexible: 0.5 };
+  const settings = live ? props.settings : { ...props.settings, ...RECORDED };
   const { left, right, ...shared } = settings;
   const rules = [left, right];
   const ask = (rule: RuleKey): RunRequest => ({ ...shared, rule });
@@ -184,7 +184,7 @@ export function ControlRoom(props: {
       )}
       {!live && (
         <p className="fine">
-          This page is showing recorded runs. If you{" "}
+          The simulator is offline, so this page shows recorded runs. If you{" "}
           <a href="https://github.com/achxn28/presidential-si-challenge#run-it">run the simulator yourself</a>, you
           can also change how many companies shift work and how much of it can wait.
         </p>

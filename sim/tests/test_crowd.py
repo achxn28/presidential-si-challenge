@@ -5,6 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from carbonmesh import grid as G
+from carbonmesh import learn
 from carbonmesh.crowd import INPUTS, CrowdForecast
 from carbonmesh.engine import Simulation, simulate
 from carbonmesh.fleet import make_fleet
@@ -91,3 +92,18 @@ def test_ramp_limit_slows_planned_changes(grid):
         for x in (1.0, 0.08)
     ]
     assert swings[1] < 0.6 * swings[0]
+
+
+def test_companies_keep_learning_while_load_grows(grid):
+    """Tables keep changing after training, and the what-if copies grow with the real fleet."""
+    agent, _ = learn.train(grid, make_fleet(0), [(400, 736)])
+    learner = learn.Learner(grid, make_fleet(0), agent)
+    before = agent.q.copy()
+    for t in range(9000, 9048):
+        if t == 9024:
+            learner.grow(1.5)
+        learner.step(t)
+    assert np.abs(agent.q - before).max() > 0
+    twelve = len(learn.ACTIONS)
+    np.testing.assert_allclose(
+        learner.what_if.fleet.capacity[::twelve], learner.real.fleet.capacity)

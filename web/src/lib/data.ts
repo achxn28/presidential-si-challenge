@@ -1,10 +1,11 @@
 import type { Advice, Meta, PlanRequest, Policy, Run, RunRequest } from "./types";
 
 /**
- * Two sources, one shape. With the Python backend running, any settings can be simulated live.
- * Without it, the same payloads are read from files exported by `python -m carbonmesh.export`.
+ * Two sources, one shape. Everything a visitor sees first is a file written ahead of time by
+ * `python -m carbonmesh.export`, so pages open at once. The backend runs whatever was not
+ * recorded: other slider settings and other jobs. If it is down, the recorded part still works.
  */
-export type Source = "live" | "recorded";
+export type Source = "checking" | "live" | "recorded";
 
 const base = `${import.meta.env.BASE_URL}data`;
 
@@ -15,9 +16,10 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 let source: Promise<Source> | undefined;
+/** Asking early also wakes a sleeping server before the first slider moves. */
 export function findSource(): Promise<Source> {
   source ??= json<{ ok: boolean; trained: boolean }>("/api/health", {
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(20000),
   }).then(
     (h) => (h.ok && h.trained ? "live" : "recorded"),
     () => "recorded" as const,
@@ -36,12 +38,9 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   return found;
 }
 
-/** Asks the backend first, and falls back to the recorded file if it cannot answer. */
-async function either<T>(live: string, file: string): Promise<T> {
-  const recorded = `${base}/${file}.json`;
-  if ((await findSource()) === "recorded") return json<T>(recorded);
-  return json<T>(live).catch(() => json<T>(recorded));
-}
+/** Reads the recorded file, and asks the backend if there is none. */
+const either = <T,>(live: string, file: string) =>
+  json<T>(`${base}/${file}.json`).catch(() => json<T>(live));
 
 export const loadMeta = () => once("meta", () => either<Meta>("/api/meta", "meta"));
 export const loadPolicy = () => once("policy", () => either<Policy>("/api/policy", "policy"));
@@ -51,20 +50,26 @@ export const loadResult = <T,>(name: string) =>
 const query = (request: object) =>
   new URLSearchParams(Object.entries(request).map(([k, v]) => [k, String(v)]));
 
-export const loadRun = (request: RunRequest) =>
-  once(JSON.stringify(request), () =>
-    either<Run>(
-      `/api/runs?${query(request)}`,
-      `runs/${request.scenario}-${request.rule}-${request.ai_gw}`,
-    ),
-  );
+export const RECORDED = { adoption: 1, flexible: 0.5 };
 
-/** Live, any job can be planned. Recorded advice exists for the example jobs only. */
-export async function loadAdvice(request: PlanRequest, example: string | null): Promise<Advice> {
-  if ((await findSource()) === "recorded") {
-    if (!example) throw new Error("the simulator is offline, so only the examples work");
-    return once(`plan-${example}`, () => json<Advice>(`${base}/plans/${example}.json`));
-  }
+export const loadRun = (request: RunRequest) =>
+  once(JSON.stringify(request), () => {
+    const live = `/api/runs?${query(request)}`;
+    const recorded =
+      request.adoption === RECORDED.adoption && request.flexible === RECORDED.flexible;
+    return recorded
+      ? either<Run>(live, `runs/${request.scenario}-${request.rule}-${request.ai_gw}`)
+      : json<Run>(live);
+  });
+
+export function loadAdvice(request: PlanRequest, example: string | null): Promise<Advice> {
+  const live = () => askPlanner(request);
+  return once(`plan-${example ?? JSON.stringify(request)}`, () =>
+    example ? json<Advice>(`${base}/plans/${example}.json`).catch(live) : live(),
+  );
+}
+
+async function askPlanner(request: PlanRequest): Promise<Advice> {
   const response = await fetch("/api/plans", {
     method: "POST",
     headers: { "content-type": "application/json" },
